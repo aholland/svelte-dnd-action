@@ -66,25 +66,40 @@ The library uses a modular architecture with three main interaction handlers:
 
 ## Versioning and Release Process
 
-This fork uses a custom versioning scheme with `-aholland` suffix:
+This fork uses a sequential versioning scheme:
 
-**Version Format:** `MAJOR.MINOR.PATCH-aholland`
+**Version Format:** `UPSTREAM_VERSION-aholland-N`
+
+**Example:** `0.9.67-aholland-1`
+- `0.9.67` - Version from upstream forked library (isaacHagoel/svelte-dnd-action)
+- `-aholland` - Fork identifier
+- `-N` - Sequential release number (1, 2, 3, etc.)
 
 **Release Steps:**
 1. Make code changes
 2. Run `pnpm build` to generate dist/
-3. Bump version in `package.json` (e.g., `0.9.75-aholland` → `0.9.76-aholland`)
-4. Commit changes: `git add -A && git commit -m "feat: description"`
-5. Create git tag: `git tag v0.9.76-aholland`
-6. Push with tags: `git push && git push --tags`
+3. Bump the sequential number in `package.json`: `0.9.67-aholland-1` → `0.9.67-aholland-2`
+4. **Important:** Update `peerDependencies` to match required Svelte version: `"svelte": "5.43.7"`
+5. Commit changes: `git add -A && git commit -m "feat: description"`
+6. Create matching git tag: `git tag v0.9.67-aholland-2`
+7. Push with tags: `git push && git push --tags`
 
 **Version Guidelines:**
-- Patch bump (0.9.X): Bug fixes, minor improvements
-- Minor bump (0.X.0): New features, backward-compatible changes
-- Major bump (X.0.0): Breaking changes
+- Increment final number (e.g., `-1` → `-2`) for each release
+- Only change base version (`0.9.67`) when rebasing to newer upstream version
+- Reset sequential number to `-1` after rebasing to new upstream version
+
+**Peer Dependencies:**
+The `peerDependencies` field in package.json explicitly declares Svelte version compatibility:
+```json
+"peerDependencies": {
+  "svelte": "5.43.7"
+}
+```
+This ensures package managers (pnpm, npm, yarn) and dependency update tools (Renovate, Dependabot) understand the Svelte version constraint and won't suggest incompatible updates.
 
 **Consuming in Projects:**
-Reference in package.json as: `"svelte-dnd-action": "github:aholland/svelte-dnd-action#v0.9.76-aholland"`
+Reference in package.json as: `"svelte-dnd-action": "github:aholland/svelte-dnd-action#v0.9.67-aholland-1"`
 
 ## Current Development Context
 
