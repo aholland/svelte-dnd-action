@@ -14,8 +14,9 @@ pnpm build      # Lint and build the library (creates dist/)
 pnpm lint       # Run ESLint
 pnpm format     # Format code with Prettier
 pnpm test       # Run Cypress tests
-pnpm test:e2e   # Run Playwright browser tests (starts the demo server on port 5173; another
-                # project's dev server on that port makes the run test the wrong app)
+pnpm test:e2e   # Run Playwright browser tests, each with Svelte's async mode off and on.
+                # Starts two demo servers on ports 5391 and 5392, which must be free.
+scripts/svelte-matrix.sh 5.58.0 5.60.2   # The same tests against other Svelte versions, in a throwaway worktree
 
 # Build outputs
 # - dist/index.mjs (ES module)
@@ -113,17 +114,30 @@ As of 0.9.81-aholland-1 (9 Dec 2026). Upstream has none of these:
 - **Generic id typings** (`TId`), so ids can be numbers.
 - **Ids found with `in`** rather than `hasOwnProperty`, so getter and inherited ids pass validation.
 - **Cache reset at drag start** (`resetIndexesCache`), for rows that changed size between drags.
-- **Fixes for the Svelte 5.58.1 timing change** (upstream issue #713, sveltejs/svelte#19610, both open on 9 Dec 2026). When an `$effect` rewrites a mounted zone's items, Svelte 5.58.1 and later (async mode off) runs the action's `update` before the keyed each has moved its rows. The fork reads the dragged row's index from the DOM at drag start, and in both `pointerAction.js` and `keyboardAction.js` waits one microtask before choosing the shadow row or the grabbed row when the rows have not caught up. If upstream ships its own fix, take upstream's and check `tests/e2e/effect-sort.spec.js` still passes.
+- **Fixes for the Svelte 5.58.1 timing change** (upstream issue #713, sveltejs/svelte#19610, both open on 9 Dec 2026). When an `$effect` rewrites a mounted zone's items, Svelte 5.58.1 and later (async mode off) runs the action's `update` before the keyed each has created, moved or removed its rows. Upstream then drags the wrong row, hides a real row, loses the keyboard focus, or leaves new rows with no listeners (a zone mounted empty and filled by an effect cannot be dragged from at all). The fork:
+  - reads the dragged row's index from the DOM at drag start (`pointerAction.js`);
+  - in both `pointerAction.js` and `keyboardAction.js`, looks at the rows again one microtask after every update and goes over them again if they changed (`syncRows`, `checkRowsOnceSettled`);
+  - does not choose the shadow row or the grabbed row while the rows lag behind the items.
+
+  With async mode on the fault does not appear. If upstream ships its own fix, take upstream's and check the Playwright tests still pass with async mode off.
+- **A dragged element held still can enter a zone that moved under it** (`helpers/observer.js`). Upstream re-decides the zone only after the element has moved 10px, so a card carried past one block to the next and held still was in no zone and went home when dropped.
 - **Build and tooling:** pnpm, vite, flat ESLint config (`eslint.config.js`, with upstream's `no-restricted-globals` rule ported into it), Playwright tests, and `dist/` committed so that GitHub package references work.
 
 ## Testing Approach
 
 Cypress specs (`cypress/integration/`, from upstream) build their pages by hand, without Svelte, and cover the dispatcher, geometry, list utilities, styling, the pointer and keyboard actions, aria strings, drag handles, and zones in other windows.
 
-Playwright specs (`tests/e2e/`, the fork's own) drive real Svelte 5 demo pages in `tests/app/`:
+Playwright specs (`tests/e2e/`, the fork's own) drive real Svelte 5 demo pages in `tests/app/`, each once with Svelte's async mode off and once with it on (the `async-off` and `async-on` projects in `playwright.config.js`):
 - `drag-and-drop.spec.js`, `drag-handles.spec.js` - basic reordering and drag handles
 - `sorted-zones.spec.js` - zones re-sorted on every consider and finalize through `getOriginallySuppliedItemId`
 - `effect-sort.spec.js` - a list whose items an `$effect` rewrites (the Svelte 5.58.1 cases, pointer and keyboard)
+- `board-*.spec.js` - a board shaped like AuditTool's plan board (`BoardApp.svelte`): blocks dragged by a grip, a sorted zone of cards in each, a pool, and every zone built from data by an `$effect`. Pointer, keyboard and touch drags, view and edit mode, rebuilds from data while idle and in the middle of a drag, a rebuild after every drop
+- `scroll.spec.js` - a scrolled box, auto-scroll, a list far down a scrolled page
+- `misc.spec.js` - getter ids, rows that change height, disabled zones, zones that refuse drops
+
+The board tests end with `expectBoardAtRest`: the page shows what the app holds, every card is there once and can be seen, and nothing of a drag is left behind.
+
+Known and not fixed (kept as `test.fixme` in `board-reload.spec.js`): if the app replaces its zones' items in the middle of a pointer drag and the user carries on, the card ends up in two zones, or twice in one (Svelte's `each_key_duplicate`). Upstream and the old tags do the same. The app must not rebuild its zones while a drag is in progress.
 
 Drags in Playwright must move in steps and then rest (`tests/e2e/helpers.js`): the library notices the dragged element on a timer, and `locator.dragTo()` drops before it has looked.
 
