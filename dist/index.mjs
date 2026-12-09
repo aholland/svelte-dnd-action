@@ -1,195 +1,236 @@
-const At = "finalize", _t = "consider";
-function te(e, t, n) {
+function y(e) {
+  return e.ownerDocument.defaultView || window;
+}
+function Ne(e, t, n) {
+  return { win: e, id: e.setTimeout(t, n) };
+}
+function we(e) {
+  e && e.win.clearTimeout(e.id);
+}
+function N(e) {
+  return JSON.stringify(e, null, 2);
+}
+function Ce(e) {
+  if (!e)
+    throw new Error("cannot get depth of a falsy node");
+  return Ct(e, 0);
+}
+function Ct(e, t = 0) {
+  return e.parentElement ? Ct(e.parentElement, t + 1) : t - 1;
+}
+function sn(e, t) {
+  if (Object.keys(e).length !== Object.keys(t).length)
+    return !1;
+  for (const n in e)
+    if (!{}.hasOwnProperty.call(t, n) || t[n] !== e[n])
+      return !1;
+  return !0;
+}
+function an(e, t) {
+  if (e.length !== t.length)
+    return !1;
+  for (let n = 0; n < e.length; n++)
+    if (e[n] !== t[n])
+      return !1;
+  return !0;
+}
+const cn = "finalize", ln = "consider";
+function fe(e, t, n) {
   e.dispatchEvent(
-    new CustomEvent(At, {
+    new (y(e)).CustomEvent(cn, {
       detail: { items: t, info: n }
     })
   );
 }
-function V(e, t, n) {
+function ee(e, t, n) {
   e.dispatchEvent(
-    new CustomEvent(_t, {
+    new (y(e)).CustomEvent(ln, {
       detail: { items: t, info: n }
     })
   );
 }
-const Oe = "draggedEntered", fe = "draggedLeft", Ae = "draggedOverIndex", Be = "draggedLeftDocument", Ee = {
+const Ue = "draggedEntered", Oe = "draggedLeft", Ye = "draggedOverIndex", lt = "draggedLeftDocument", Me = {
   LEFT_FOR_ANOTHER: "leftForAnother",
   OUTSIDE_OF_ANY: "outsideOfAny"
 };
-function It(e, t, n) {
+function dn(e, t, n) {
   e.dispatchEvent(
-    new CustomEvent(Oe, {
+    new (y(e)).CustomEvent(Ue, {
       detail: { indexObj: t, draggedEl: n }
     })
   );
 }
-function Rt(e, t, n) {
+function un(e, t, n) {
   e.dispatchEvent(
-    new CustomEvent(fe, {
-      detail: { draggedEl: t, type: Ee.LEFT_FOR_ANOTHER, theOtherDz: n }
+    new (y(e)).CustomEvent(Oe, {
+      detail: { draggedEl: t, type: Me.LEFT_FOR_ANOTHER, theOtherDz: n }
     })
   );
 }
-function xt(e, t) {
+function fn(e, t) {
   e.dispatchEvent(
-    new CustomEvent(fe, {
-      detail: { draggedEl: t, type: Ee.OUTSIDE_OF_ANY }
+    new (y(e)).CustomEvent(Oe, {
+      detail: { draggedEl: t, type: Me.OUTSIDE_OF_ANY }
     })
   );
 }
-function St(e, t, n) {
+function gn(e, t, n) {
   e.dispatchEvent(
-    new CustomEvent(Ae, {
+    new (y(e)).CustomEvent(Ye, {
       detail: { indexObj: t, draggedEl: n }
     })
   );
 }
-function Nt(e) {
-  window.dispatchEvent(
-    new CustomEvent(Be, {
+function pn(e) {
+  const t = y(e);
+  t.dispatchEvent(
+    new t.CustomEvent(lt, {
       detail: { draggedEl: e }
     })
   );
 }
-const R = {
+const C = {
   DRAG_STARTED: "dragStarted",
-  DRAGGED_ENTERED: Oe,
+  DRAGGED_ENTERED: Ue,
   DRAGGED_ENTERED_ANOTHER: "dragEnteredAnother",
-  DRAGGED_OVER_INDEX: Ae,
-  DRAGGED_LEFT: fe,
+  DRAGGED_OVER_INDEX: Ye,
+  DRAGGED_LEFT: Oe,
   DRAGGED_LEFT_ALL: "draggedLeftAll",
   DROPPED_INTO_ZONE: "droppedIntoZone",
   DROPPED_INTO_ANOTHER: "droppedIntoAnother",
   DROPPED_OUTSIDE_OF_ANY: "droppedOutsideOfAny",
   DRAG_STOPPED: "dragStopped"
-}, x = {
+}, M = {
   POINTER: "pointer",
   KEYBOARD: "keyboard"
-}, le = "isDndShadowItem", _e = "data-is-dnd-shadow-item-internal", Lt = "data-is-dnd-shadow-item-hint", Ct = "id:dnd-shadow-placeholder-0000", Mt = "dnd-action-dragged-el", Me = "dndShadowBackupId";
-let O = "id", De = 0;
-function it() {
-  De++;
+}, Je = {
+  space: [" "],
+  enter: ["Enter"],
+  space_or_enter: [" ", "Enter"]
+}, dt = "space_or_enter", hn = {
+  space: "space-bar",
+  enter: "enter",
+  space_or_enter: "space-bar or enter"
+}, Ie = "isDndShadowItem", Ze = "data-is-dnd-shadow-item-internal", mn = "data-is-dnd-shadow-item-hint", Dn = "id:dnd-shadow-placeholder-0000", En = "dnd-action-dragged-el", Qe = "dndShadowBackupId";
+let T = "id", Pe = 0;
+function Mt() {
+  Pe++;
 }
-function ot() {
-  if (De === 0)
+function Pt() {
+  if (Pe === 0)
     throw new Error("Bug! trying to decrement when there are no dropzones");
-  De--;
+  Pe--;
 }
-function Rn(e) {
-  if (De > 0)
+function br(e) {
+  if (Pe > 0)
     throw new Error("can only override the id key before initialising any dndzone");
   if (typeof e != "string")
     throw new Error("item id key has to be a string");
-  f(() => ["overriding item id key name", e]), O = e;
+  g(() => ["overriding item id key name", e]), T = e;
 }
-function xn(e) {
-  return e[Me] ? e[Me] : e[O];
+function Tr(e) {
+  return e[Qe] ? e[Qe] : e[T];
 }
-const Ze = typeof window > "u";
-let f = () => {
+const We = typeof window > "u";
+let g = () => {
 };
-function Sn(e) {
-  e ? f = (t, n = console.debug) => {
+function vr(e) {
+  e ? g = (t, n = console.debug) => {
     const r = t();
     Array.isArray(r) ? n(...r) : n(r);
-  } : f = () => {
+  } : g = () => {
   };
 }
-function Pe(e, t = !0) {
+function et(e, t = !0) {
   let n;
-  const r = t ? $t(e) : e.getBoundingClientRect(), i = getComputedStyle(e), o = i.transform;
-  if (o) {
-    let a, s, c, g;
-    if (o.startsWith("matrix3d("))
-      n = o.slice(9, -1).split(/, /), a = +n[0], s = +n[5], c = +n[12], g = +n[13];
-    else if (o.startsWith("matrix("))
-      n = o.slice(7, -1).split(/, /), a = +n[0], s = +n[3], c = +n[4], g = +n[5];
+  const r = t ? Tn(e) : e.getBoundingClientRect(), o = y(e).getComputedStyle(e), i = o.transform;
+  if (i) {
+    let a, s, c, u;
+    if (i.startsWith("matrix3d("))
+      n = i.slice(9, -1).split(/, /), a = +n[0], s = +n[5], c = +n[12], u = +n[13];
+    else if (i.startsWith("matrix("))
+      n = i.slice(7, -1).split(/, /), a = +n[0], s = +n[3], c = +n[4], u = +n[5];
     else
       return r;
-    const l = i.transformOrigin, h = r.x - c - (1 - a) * parseFloat(l), d = r.y - g - (1 - s) * parseFloat(l.slice(l.indexOf(" ") + 1)), u = a ? r.width / a : e.offsetWidth, p = s ? r.height / s : e.offsetHeight;
+    const p = o.transformOrigin, E = r.left - c - (1 - a) * parseFloat(p), d = r.top - u - (1 - s) * parseFloat(p.slice(p.indexOf(" ") + 1)), l = a ? r.width / a : e.offsetWidth, f = s ? r.height / s : e.offsetHeight;
     return {
-      x: h,
+      x: E,
       y: d,
-      width: u,
-      height: p,
+      width: l,
+      height: f,
       top: d,
-      right: h + u,
-      bottom: d + p,
-      left: h
+      right: E + l,
+      bottom: d + f,
+      left: E
     };
   } else
     return r;
 }
-function st(e) {
-  const t = Pe(e);
+function tt(e) {
+  const t = et(e), n = y(e);
   return {
-    top: t.top + window.scrollY,
-    bottom: t.bottom + window.scrollY,
-    left: t.left + window.scrollX,
-    right: t.right + window.scrollX
+    top: t.top + n.scrollY,
+    bottom: t.bottom + n.scrollY,
+    left: t.left + n.scrollX,
+    right: t.right + n.scrollX
   };
 }
-function at(e) {
-  const t = e.getBoundingClientRect();
+function Ft(e) {
+  const t = e.getBoundingClientRect(), n = y(e);
   return {
-    top: t.top + window.scrollY,
-    bottom: t.bottom + window.scrollY,
-    left: t.left + window.scrollX,
-    right: t.right + window.scrollX
+    top: t.top + n.scrollY,
+    bottom: t.bottom + n.scrollY,
+    left: t.left + n.scrollX,
+    right: t.right + n.scrollX
   };
 }
-function dt(e) {
+function $t(e) {
   return {
     x: (e.left + e.right) / 2,
     y: (e.top + e.bottom) / 2
   };
 }
-function Pt(e, t) {
+function yn(e, t) {
   return Math.sqrt(Math.pow(e.x - t.x, 2) + Math.pow(e.y - t.y, 2));
 }
-function Ie(e, t) {
+function ye(e, t) {
   return e.y <= t.bottom && e.y >= t.top && e.x >= t.left && e.x <= t.right;
 }
-function ce(e) {
-  return dt(at(e));
+function zt(e) {
+  return $t(Ft(e));
 }
-function We(e, t) {
-  const n = ce(e), r = st(t);
-  return Ie(n, r);
+function Tt(e, t) {
+  const n = zt(t);
+  return yn(e, n);
 }
-function Ye(e, t) {
-  const n = ce(e), r = ce(t);
-  return Pt(n, r);
+function bn(e) {
+  const t = Ft(e), { documentElement: n } = e.ownerDocument;
+  return t.right < 0 || t.left > n.scrollWidth || t.bottom < 0 || t.top > n.scrollHeight;
 }
-function Ft(e) {
-  const t = at(e);
-  return t.right < 0 || t.left > document.documentElement.scrollWidth || t.bottom < 0 || t.top > document.documentElement.scrollHeight;
-}
-function $t(e) {
+function Tn(e) {
   const t = e.getBoundingClientRect();
   let n = {
     top: t.top,
     bottom: t.bottom,
     left: t.left,
     right: t.right
-  }, r = !1, i = !1, o = e.parentElement;
-  for (; o && o !== document.body; ) {
-    const a = window.getComputedStyle(o), s = a.overflowY, c = a.overflowX, g = s === "scroll" || s === "auto", l = c === "scroll" || c === "auto";
-    if (g || l) {
-      const h = o.getBoundingClientRect();
-      if (g) {
-        const d = Math.max(n.top, h.top), u = Math.min(n.bottom, h.bottom);
-        (d !== n.top || u !== n.bottom) && (r = !0), n.top = d, n.bottom = u;
+  }, r = !1, o = !1, i = e.parentElement;
+  for (; i && i !== e.ownerDocument.body; ) {
+    const a = y(i).getComputedStyle(i), s = a.overflowY, c = a.overflowX, u = s === "scroll" || s === "auto", p = c === "scroll" || c === "auto";
+    if (u || p) {
+      const E = i.getBoundingClientRect();
+      if (u) {
+        const d = Math.max(n.top, E.top), l = Math.min(n.bottom, E.bottom);
+        (d !== n.top || l !== n.bottom) && (r = !0), n.top = d, n.bottom = l;
       }
-      if (l) {
-        const d = Math.max(n.left, h.left), u = Math.min(n.right, h.right);
-        (d !== n.left || u !== n.right) && (i = !0), n.left = d, n.right = u;
+      if (p) {
+        const d = Math.max(n.left, E.left), l = Math.min(n.right, E.right);
+        (d !== n.left || l !== n.right) && (o = !0), n.left = d, n.right = l;
       }
     }
-    o = o.parentElement;
+    i = i.parentElement;
   }
-  return r || i ? {
+  return r || o ? {
     top: n.top,
     bottom: n.bottom,
     left: n.left,
@@ -205,813 +246,1065 @@ function $t(e) {
     height: Math.max(0, t.bottom - t.top)
   };
 }
-let J;
-function Re() {
-  f(() => "resetting indexes cache"), J = /* @__PURE__ */ new Map();
+let ce;
+function He() {
+  g(() => "resetting indexes cache"), ce = /* @__PURE__ */ new Map();
 }
-Re();
-function kt(e) {
-  const t = Array.from(e.children).findIndex((n) => n.getAttribute(_e));
+He();
+function vn(e) {
+  const t = Array.from(e.children).findIndex((n) => n.getAttribute(Ze));
   if (t >= 0)
-    return J.has(e) || J.set(e, /* @__PURE__ */ new Map()), J.get(e).set(t, st(e.children[t])), t;
+    return ce.has(e) || ce.set(e, /* @__PURE__ */ new Map()), ce.get(e).set(t, tt(e.children[t])), t;
 }
-function zt(e, t) {
-  if (!We(e, t))
+function wn(e, t) {
+  const n = tt(t);
+  if (!ye(e, n))
     return null;
-  const n = t.children;
-  if (n.length === 0)
+  const r = t.children;
+  if (r.length === 0)
     return { index: 0, isProximityBased: !0 };
-  const r = kt(t);
-  for (let a = 0; a < n.length; a++)
-    if (We(e, n[a])) {
-      const s = J.has(t) && J.get(t).get(a);
-      return s && !Ie(ce(e), s) ? { index: r, isProximityBased: !1 } : { index: a, isProximityBased: !1 };
+  const o = vn(t);
+  for (let s = 0; s < r.length; s++) {
+    const c = tt(r[s]);
+    if (ye(e, c)) {
+      const u = ce.has(t) && ce.get(t).get(s);
+      return u && !ye(e, u) ? { index: o, isProximityBased: !1 } : { index: s, isProximityBased: !1 };
     }
-  let i = Number.MAX_VALUE, o;
-  for (let a = 0; a < n.length; a++) {
-    const s = Ye(e, n[a]);
-    s < i && (i = s, o = a);
   }
-  if (n.length > 0) {
-    const a = n.length, c = n[a - 1].cloneNode(!1);
-    c.style.visibility = "hidden", c.style.pointerEvents = "none", t.appendChild(c), Ye(e, c) < i && (o = a), t.removeChild(c);
+  let i = Number.MAX_VALUE, a;
+  for (let s = 0; s < r.length; s++) {
+    const c = Tt(e, r[s]);
+    c < i && (i = c, a = s);
   }
-  return { index: o, isProximityBased: !0 };
+  if (r.length > 0) {
+    const s = r.length, u = r[s - 1].cloneNode(!1);
+    u.style.visibility = "hidden", u.style.pointerEvents = "none", t.appendChild(u), Tt(e, u) < i && (a = s), t.removeChild(u);
+  }
+  return { index: a, isProximityBased: !0 };
 }
-function k(e) {
-  return JSON.stringify(e, null, 2);
-}
-function ye(e) {
-  if (!e)
-    throw new Error("cannot get depth of a falsy node");
-  return lt(e, 0);
-}
-function lt(e, t = 0) {
-  return e.parentElement ? lt(e.parentElement, t + 1) : t - 1;
-}
-function Gt(e, t) {
-  if (Object.keys(e).length !== Object.keys(t).length)
-    return !1;
-  for (const n in e)
-    if (!{}.hasOwnProperty.call(t, n) || t[n] !== e[n])
-      return !1;
-  return !0;
-}
-function Bt(e, t) {
-  if (e.length !== t.length)
-    return !1;
-  for (let n = 0; n < e.length; n++)
-    if (e[n] !== t[n])
-      return !1;
-  return !0;
-}
-const Zt = 200, Ve = 10;
-let Fe;
-function Ut(e, t, n = Zt, r) {
-  let i, o, a = !1, s;
-  const c = Array.from(t).sort((l, h) => ye(h) - ye(l));
-  function g() {
-    const l = ce(e), h = r.multiScrollIfNeeded();
-    if (!h && s && Math.abs(s.x - l.x) < Ve && Math.abs(s.y - l.y) < Ve) {
-      Fe = window.setTimeout(g, n);
+const In = 200, vt = 10;
+let Fe, xe;
+function An(e, t, n = In, r, o) {
+  let i, a, s = !1, c;
+  const u = y(e), p = {};
+  xe = p;
+  const E = Array.from(t).sort((l, f) => Ce(f) - Ce(l));
+  function d() {
+    const l = o(), f = r.multiScrollIfNeeded();
+    if (!f && c && Math.abs(c.x - l.x) < vt && Math.abs(c.y - l.y) < vt) {
+      Fe = Ne(u, d, n);
       return;
     }
-    if (Ft(e)) {
-      f(() => "off document"), Nt(e);
+    if (bn(e)) {
+      g(() => "off document"), pn(e);
       return;
     }
-    s = l;
-    let d = !1;
-    for (const u of c) {
-      h && Re();
-      const p = zt(e, u);
-      if (p === null)
+    c = l;
+    let h = !1;
+    for (const v of E) {
+      f && He();
+      const x = wn(l, v);
+      if (x === null)
         continue;
-      const { index: L } = p;
-      d = !0, u !== i ? (i && Rt(i, e, u), It(u, p, e), i = u) : L !== o && (St(u, p, e), o = L);
+      const { index: G } = x;
+      if (h = !0, v !== i) {
+        if (i && un(i, e, v), xe !== p) return;
+        dn(v, x, e), i = v;
+      } else G !== a && (gn(v, x, e), a = G);
       break;
     }
-    !d && a && i ? (xt(i, e), i = void 0, o = void 0, a = !1) : a = !0, Fe = window.setTimeout(g, n);
+    !h && s && i ? (fn(i, e), i = void 0, a = void 0, s = !1) : s = !0, xe === p && (Fe = Ne(u, d, n));
   }
-  g();
+  d();
 }
-function Ht() {
-  f(() => "unobserving"), clearTimeout(Fe), Re();
+function _n() {
+  g(() => "unobserving"), xe = void 0, we(Fe), Fe = void 0, He();
 }
-const oe = 30;
-function Wt() {
+const me = 30;
+function On() {
   let e;
   function t() {
     e = { directionObj: void 0, stepPx: 0 };
   }
   t();
-  function n(o) {
+  function n(i) {
     const { directionObj: a, stepPx: s } = e;
-    a && (o.scrollBy(a.x * s, a.y * s), window.requestAnimationFrame(() => n(o)));
+    a && (i.scrollBy(a.x * s, a.y * s), y(i).requestAnimationFrame(() => n(i)));
   }
-  function r(o) {
-    return oe - o;
+  function r(i) {
+    return me - i;
   }
-  function i(o, a) {
+  function o(i, a) {
     if (!a)
       return !1;
-    const s = Yt(o, a), c = !!e.directionObj;
+    const s = Rn(i, a), c = !!e.directionObj;
     if (s === null)
       return c && t(), !1;
-    let [g, l] = [!1, !1];
-    return a.scrollHeight > a.clientHeight && (s.bottom < oe ? (g = !0, e.directionObj = { x: 0, y: 1 }, e.stepPx = r(s.bottom)) : s.top < oe && (g = !0, e.directionObj = { x: 0, y: -1 }, e.stepPx = r(s.top)), !c && g) || a.scrollWidth > a.clientWidth && (s.right < oe ? (l = !0, e.directionObj = { x: 1, y: 0 }, e.stepPx = r(s.right)) : s.left < oe && (l = !0, e.directionObj = { x: -1, y: 0 }, e.stepPx = r(s.left)), !c && l) ? (n(a), !0) : (t(), !1);
+    let [u, p] = [!1, !1];
+    return a.scrollHeight > a.clientHeight && (s.bottom < me ? (u = !0, e.directionObj = { x: 0, y: 1 }, e.stepPx = r(s.bottom)) : s.top < me && (u = !0, e.directionObj = { x: 0, y: -1 }, e.stepPx = r(s.top)), !c && u) || a.scrollWidth > a.clientWidth && (s.right < me ? (p = !0, e.directionObj = { x: 1, y: 0 }, e.stepPx = r(s.right)) : s.left < me && (p = !0, e.directionObj = { x: -1, y: 0 }, e.stepPx = r(s.left)), !c && p) ? (n(a), !0) : (t(), !1);
   }
   return {
-    scrollIfNeeded: i,
+    scrollIfNeeded: o,
     resetScrolling: t
   };
 }
-function Yt(e, t) {
-  const n = t === document.scrollingElement ? {
+function Rn(e, t) {
+  const n = t === t.ownerDocument.scrollingElement ? {
     top: 0,
-    bottom: window.innerHeight,
+    bottom: y(t).innerHeight,
     left: 0,
-    right: window.innerWidth
+    right: y(t).innerWidth
   } : t.getBoundingClientRect();
-  return Ie(e, n) ? {
+  return ye(e, n) ? {
     top: e.y - n.top,
     bottom: n.bottom - e.y,
     left: e.x - n.left,
     right: n.right - e.x
   } : null;
 }
-function Vt(e = [], t) {
-  f(() => "creating multi-scroller");
-  const n = Xt(e), r = Array.from(n).sort((s, c) => ye(c) - ye(s)), { scrollIfNeeded: i, resetScrolling: o } = Wt();
+function Sn(e = [], t) {
+  g(() => "creating multi-scroller");
+  const n = Ln(e), r = Array.from(n).sort((s, c) => Ce(c) - Ce(s)), { scrollIfNeeded: o, resetScrolling: i } = On();
   function a() {
     const s = t();
     if (!s || !r)
       return !1;
     const c = r.filter(
-      (g) => Ie(s, g.getBoundingClientRect()) || g === document.scrollingElement
+      (u) => ye(s, u.getBoundingClientRect()) || u === u.ownerDocument.scrollingElement
     );
-    for (let g = 0; g < c.length; g++)
-      if (i(s, c[g]))
+    for (let u = 0; u < c.length; u++)
+      if (o(s, c[u]))
         return !0;
     return !1;
   }
   return {
     multiScrollIfNeeded: n.size > 0 ? a : () => !1,
-    destroy: () => o()
+    destroy: () => i()
   };
 }
-function jt(e) {
+function xn(e) {
   if (!e)
     return [];
   const t = [];
   let n = e;
   for (; n; ) {
-    const { overflow: r } = window.getComputedStyle(n);
-    r.split(" ").some((i) => i.includes("auto") || i.includes("scroll")) && t.push(n), n = n.parentElement;
+    const { overflow: r } = y(n).getComputedStyle(n);
+    r.split(" ").some((o) => o.includes("auto") || o.includes("scroll")) && t.push(n), n = n.parentElement;
   }
   return t;
 }
-function Xt(e) {
+function Ln(e) {
   const t = /* @__PURE__ */ new Set();
-  for (let n of e)
-    jt(n).forEach((r) => t.add(r));
-  return (document.scrollingElement.scrollHeight > document.scrollingElement.clientHeight || document.scrollingElement.scrollWidth > document.scrollingElement.clientHeight) && t.add(document.scrollingElement), t;
+  for (let n of e) {
+    xn(n).forEach((o) => t.add(o));
+    const { scrollingElement: r } = n.ownerDocument;
+    (r.scrollHeight > r.clientHeight || r.scrollWidth > r.clientHeight) && t.add(r);
+  }
+  return t;
 }
-function Kt(e) {
-  const t = e.cloneNode(!0), n = [], r = e.tagName === "SELECT", i = r ? [e] : [...e.querySelectorAll("select")];
-  for (const s of i)
+function Nn(e) {
+  const t = e.cloneNode(!0), n = [], r = e.tagName === "SELECT", o = r ? [e] : [...e.querySelectorAll("select")];
+  for (const s of o)
     n.push(s.value);
-  if (i.length > 0) {
+  if (o.length > 0) {
     const s = r ? [t] : [...t.querySelectorAll("select")];
     for (let c = 0; c < s.length; c++) {
-      const g = s[c], l = n[c], h = g.querySelector(`option[value="${l}"`);
-      h && h.setAttribute("selected", !0);
+      const u = s[c], p = n[c], E = u.querySelector(`option[value="${p}"`);
+      E && E.setAttribute("selected", !0);
     }
   }
-  const o = e.tagName === "CANVAS", a = o ? [e] : [...e.querySelectorAll("canvas")];
+  const i = e.tagName === "CANVAS", a = i ? [e] : [...e.querySelectorAll("canvas")];
   if (a.length > 0) {
-    const s = o ? [t] : [...t.querySelectorAll("canvas")];
+    const s = i ? [t] : [...t.querySelectorAll("canvas")];
     for (let c = 0; c < s.length; c++) {
-      const g = a[c], l = s[c];
-      l.width = g.width, l.height = g.height, g.width > 0 && g.height > 0 && l.getContext("2d").drawImage(g, 0, 0);
+      const u = a[c], p = s[c];
+      p.width = u.width, p.height = u.height, u.width > 0 && u.height > 0 && p.getContext("2d").drawImage(u, 0, 0);
     }
   }
   return t;
 }
-const q = Object.freeze({
+const re = Object.freeze({
   // This flag exists as a workaround for issue 454 (basically a browser bug) - seems like these rect values take time to update when in grid layout. Setting it to true can cause strange behaviour in the REPL for non-grid zones, see issue 470
   USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT: "USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT"
-}), ct = {
-  [q.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT]: !1
+}), Gt = {
+  [re.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT]: !1
 };
-function Nn(e, t) {
-  if (!q[e])
-    throw new Error(`Can't set non existing feature flag ${e}! Supported flags: ${Object.keys(q)}`);
-  ct[e] = !!t;
+function wr(e, t) {
+  if (!re[e])
+    throw new Error(`Can't set non existing feature flag ${e}! Supported flags: ${Object.keys(re)}`);
+  Gt[e] = !!t;
 }
-function ut(e) {
-  if (!q[e])
-    throw new Error(`Can't get non existing feature flag ${e}! Supported flags: ${Object.keys(q)}`);
-  return ct[e];
+function kt(e) {
+  if (!re[e])
+    throw new Error(`Can't get non existing feature flag ${e}! Supported flags: ${Object.keys(re)}`);
+  return Gt[e];
 }
-const qt = 0.2;
-function j(e) {
-  return `${e} ${qt}s ease`;
+const Cn = 0.2;
+function te(e) {
+  return `${e} ${Cn}s ease`;
 }
-function Jt(e, t) {
-  const n = e.getBoundingClientRect(), r = Kt(e);
-  ft(e, r), r.id = Mt, r.style.position = "fixed";
-  let i = n.top, o = n.left;
-  if (r.style.top = `${i}px`, r.style.left = `${o}px`, t) {
-    const a = dt(n);
-    i -= a.y - t.y, o -= a.x - t.x, window.setTimeout(() => {
-      r.style.top = `${i}px`, r.style.left = `${o}px`;
+function Bt(e) {
+  const t = e.style.transitionProperty.split(",").map((n) => n.trim());
+  t.includes("all") || (t.includes("width") || (e.style.transition += `, ${te("width")}`), t.includes("height") || (e.style.transition += `, ${te("height")}`));
+}
+function Mn(e, t) {
+  const n = e.getBoundingClientRect(), r = y(e), o = Nn(e);
+  Ut(e, o), o.id = En, o.style.position = "fixed";
+  let i = n.top, a = n.left;
+  if (o.style.top = `${i}px`, o.style.left = `${a}px`, t) {
+    const s = $t(n);
+    i -= s.y - t.y, a -= s.x - t.x, r.setTimeout(() => {
+      o.style.top = `${i}px`, o.style.left = `${a}px`;
     }, 0);
   }
-  return r.style.margin = "0", r.style.boxSizing = "border-box", r.style.height = `${n.height}px`, r.style.width = `${n.width}px`, r.style.transition = `${j("top")}, ${j("left")}, ${j("background-color")}, ${j("opacity")}, ${j("color")} `, window.setTimeout(() => r.style.transition += `, ${j("width")}, ${j("height")}`, 0), r.style.zIndex = "9999", r.style.cursor = "grabbing", r;
+  return o.style.margin = "0", o.style.boxSizing = "border-box", o.style.height = `${n.height}px`, o.style.width = `${n.width}px`, o.style.transition = `${te("top")}, ${te("left")}, ${te("background-color")}, ${te("opacity")}, ${te("color")} `, r.setTimeout(() => Bt(o), 0), o.style.zIndex = "9999", o.style.cursor = "grabbing", o;
 }
-function Qt(e) {
+function Pn(e) {
   e.style.cursor = "grab";
 }
-function en(e, t, n, r) {
-  ft(t, e);
-  const i = t.getBoundingClientRect(), o = e.getBoundingClientRect(), a = i.width - o.width, s = i.height - o.height;
-  if (a || s) {
-    const c = {
-      left: (n - o.left) / o.width,
-      top: (r - o.top) / o.height
+function Fn(e, t, n, r) {
+  Bt(e), Ut(t, e);
+  const o = t.getBoundingClientRect(), i = e.getBoundingClientRect(), a = y(e).getComputedStyle(e), s = parseFloat(a.left), c = parseFloat(a.top), u = o.width - i.width, p = o.height - i.height;
+  if (u || p) {
+    const E = {
+      left: i.width ? (n - i.left) / i.width : 0,
+      top: i.height ? (r - i.top) / i.height : 0
     };
-    ut(q.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT) || (e.style.height = `${i.height}px`, e.style.width = `${i.width}px`), e.style.left = `${parseFloat(e.style.left) - c.left * a}px`, e.style.top = `${parseFloat(e.style.top) - c.top * s}px`;
+    kt(re.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT) || (e.style.height = `${o.height}px`, e.style.width = `${o.width}px`), e.style.left = `${s - E.left * u}px`, e.style.top = `${c - E.top * p}px`;
   }
 }
-function ft(e, t) {
-  const n = window.getComputedStyle(e);
+function Ut(e, t) {
+  const n = y(e).getComputedStyle(e);
   Array.from(n).filter(
     (r) => r.startsWith("background") || r.startsWith("padding") || r.startsWith("font") || r.startsWith("text") || r.startsWith("align") || r.startsWith("justify") || r.startsWith("display") || r.startsWith("flex") || r.startsWith("border") || r === "opacity" || r === "color" || r === "list-style-type" || // copying with and height to make up for rect update timing issues in some browsers
-    ut(q.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT) && (r === "width" || r === "height")
+    kt(re.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT) && (r === "width" || r === "height")
   ).forEach((r) => t.style.setProperty(r, n.getPropertyValue(r), n.getPropertyPriority(r)));
 }
-function tn(e, t) {
+function $n(e, t) {
   e.draggable = !1, e.ondragstart = () => !1, t ? (e.style.userSelect = "", e.style.WebkitUserSelect = "", e.style.cursor = "") : (e.style.userSelect = "none", e.style.WebkitUserSelect = "none", e.style.cursor = "grab");
 }
-function gt(e) {
+function Yt(e) {
   e.style.display = "none", e.style.position = "fixed", e.style.zIndex = "-5";
 }
-function nn(e) {
-  e.style.visibility = "hidden", e.setAttribute(_e, "true");
+function zn(e) {
+  e.style.visibility = "hidden", e.setAttribute(Ze, "true");
 }
-function rn(e) {
-  e.style.visibility = "", e.removeAttribute(_e);
+function Gn(e) {
+  e.style.visibility = "", e.removeAttribute(Ze);
 }
-function me(e, t = () => {
+function nt(e, t = () => {
 }, n = () => []) {
   e.forEach((r) => {
-    const i = t(r);
-    Object.keys(i).forEach((o) => {
-      r.style[o] = i[o];
-    }), n(r).forEach((o) => r.classList.add(o));
+    const o = t(r);
+    Object.keys(o).forEach((i) => {
+      r.style[i] = o[i];
+    }), n(r).forEach((i) => r.classList.add(i));
   });
 }
-function we(e, t = () => {
+function ut(e, t = () => {
 }, n = () => []) {
   e.forEach((r) => {
-    const i = t(r);
-    Object.keys(i).forEach((o) => {
-      r.style[o] = "";
-    }), n(r).forEach((o) => r.classList.contains(o) && r.classList.remove(o));
+    const o = t(r);
+    Object.keys(o).forEach((i) => {
+      r.style[i] = "";
+    }), n(r).forEach((i) => r.classList.contains(i) && r.classList.remove(i));
   });
 }
-function on(e) {
-  const t = e.style.minHeight;
-  e.style.minHeight = window.getComputedStyle(e).getPropertyValue("height");
-  const n = e.style.minWidth;
-  return e.style.minWidth = window.getComputedStyle(e).getPropertyValue("width"), function() {
-    e.style.minHeight = t, e.style.minWidth = n;
+function kn(e) {
+  const t = e.style.minHeight, n = y(e).getComputedStyle(e);
+  e.style.minHeight = n.getPropertyValue("height");
+  const r = e.style.minWidth;
+  return e.style.minWidth = n.getPropertyValue("width"), function() {
+    e.style.minHeight = t, e.style.minWidth = r;
   };
 }
-const sn = "--any--", an = 100, dn = 20, pe = 3, ln = 80, je = {
+const Bn = "--any--", Un = 100, Yn = 20, Se = 3, Zn = 80, wt = {
   outline: "rgba(255, 255, 102, 0.7) solid 2px"
-}, Xe = "data-is-dnd-original-dragged-item";
-let A, T, M, xe, m, Se, ne, w, Z, _, W = !1, Ue = !1, He, ge = !1, se = [], de, U, ae = !1;
-const G = /* @__PURE__ */ new Map(), D = /* @__PURE__ */ new Map(), Ce = /* @__PURE__ */ new WeakMap();
-function cn(e, t) {
-  f(() => "registering drop-zone if absent"), G.has(t) || G.set(t, /* @__PURE__ */ new Set()), G.get(t).has(e) || (G.get(t).add(e), it());
+}, It = "data-is-dnd-original-dragged-item";
+let A, b, z, be, D, Ve, ge, O, Z, _, W = !1, Ae = !1, ft, Re = !1, se = [], Te, X, Ee = !1, gt = !1, Y, q = /* @__PURE__ */ new Set(), m, _e;
+const ne = /* @__PURE__ */ new Map(), I = /* @__PURE__ */ new Map(), De = /* @__PURE__ */ new WeakMap();
+function Wn(e, t) {
+  g(() => "registering drop-zone if absent"), ne.has(t) || ne.set(t, /* @__PURE__ */ new Set()), ne.get(t).has(e) || (ne.get(t).add(e), Mt());
 }
-function Ke(e, t) {
-  G.get(t).delete(e), ot(), G.get(t).size === 0 && G.delete(t);
-}
-function un() {
-  f(() => "watching dragged element");
-  const e = G.get(xe);
-  for (const r of e)
-    r.addEventListener(Oe, ht), r.addEventListener(fe, pt), r.addEventListener(Ae, mt);
-  window.addEventListener(Be, re);
-  const t = Math.max(...Array.from(e.keys()).map((r) => D.get(r).dropAnimationDurationMs)), n = t === 0 ? dn : Math.max(t, an);
-  de = Vt(e, () => _), Ut(T, e, n * 1.07, de);
-}
-function fn() {
-  f(() => "unwatching dragged element");
-  const e = G.get(xe);
-  for (const t of e)
-    t.removeEventListener(Oe, ht), t.removeEventListener(fe, pt), t.removeEventListener(Ae, mt);
-  window.removeEventListener(Be, re), de && (de.destroy(), de = void 0), Ht();
-}
-function Ne(e) {
-  return e.findIndex((t) => !!t[le]);
-}
-function gn(e) {
-  return {
-    ...e,
-    [le]: !0,
-    [O]: Ct,
-    [Me]: e[O]
-  };
-}
-function ht(e) {
-  f(() => ["dragged entered", e.currentTarget, e.detail]);
-  let { items: t, dropFromOthersDisabled: n } = D.get(e.currentTarget);
-  if (n && e.currentTarget !== m) {
-    f(() => "ignoring dragged entered because drop is currently disabled");
-    return;
-  }
-  if (ge = !1, t = t.filter((i) => !i[le]), f(() => `dragged entered items ${k(t)}`), m !== e.currentTarget) {
-    const o = D.get(m).items.filter((a) => !a[le]);
-    V(m, o, {
-      trigger: R.DRAGGED_ENTERED_ANOTHER,
-      id: M[O],
-      source: x.POINTER
-    });
-  }
-  const { index: r } = e.detail.indexObj;
-  w = e.currentTarget, t.splice(r, 0, ne), V(e.currentTarget, t, { trigger: R.DRAGGED_ENTERED, id: M[O], source: x.POINTER });
+function At(e, t) {
+  const n = ne.get(t);
+  !n || !n.delete(e) || (Pt(), n.size === 0 && ne.delete(t));
 }
 function pt(e) {
-  if (!W) return;
-  f(() => ["dragged left", e.currentTarget, e.detail]);
-  const { items: t, dropFromOthersDisabled: n } = D.get(e.currentTarget);
-  if (n && e.currentTarget !== m && e.currentTarget !== w) {
-    f(() => "drop is currently disabled");
+  return Array.from(ne.get(e) || []).filter((t) => t.ownerDocument.defaultView === m);
+}
+function Hn() {
+  g(() => "watching dragged element");
+  const e = pt(be);
+  if (e.length === 0) return;
+  q.size > 0 && rt(), q = new Set(e);
+  for (const o of q)
+    o.addEventListener(Ue, Zt), o.addEventListener(Oe, Wt), o.addEventListener(Ye, Ht);
+  m.addEventListener(lt, oe);
+  const t = Math.max(...Array.from(q).map((o) => I.get(o).dropAnimationDurationMs)), n = t === 0 ? Yn : Math.max(t, Un);
+  Te = Sn(q, () => _);
+  const r = gt ? () => ({
+    x: _.x + m.scrollX,
+    y: _.y + m.scrollY
+  }) : () => zt(b);
+  An(b, q, n * 1.07, Te, r);
+}
+function rt() {
+  g(() => "unwatching dragged element");
+  for (const e of q)
+    e.removeEventListener(Ue, Zt), e.removeEventListener(Oe, Wt), e.removeEventListener(Ye, Ht);
+  q = /* @__PURE__ */ new Set(), m.removeEventListener(lt, oe), Te && (Te.destroy(), Te = void 0), _n();
+}
+function Ke(e) {
+  return e.findIndex((t) => !!t[Ie]);
+}
+function Vn(e) {
+  return {
+    ...e,
+    [Ie]: !0,
+    [T]: Dn,
+    [Qe]: e[T]
+  };
+}
+function Zt(e) {
+  g(() => ["dragged entered", e.currentTarget, e.detail]);
+  let { items: t, dropFromOthersDisabled: n } = I.get(e.currentTarget);
+  if (n && e.currentTarget !== D) {
+    g(() => "ignoring dragged entered because drop is currently disabled");
     return;
   }
-  const r = [...t], i = Ne(r);
-  i !== -1 && r.splice(i, 1);
-  const o = w;
-  w = void 0;
-  const { type: a, theOtherDz: s } = e.detail;
-  if (a === Ee.OUTSIDE_OF_ANY || a === Ee.LEFT_FOR_ANOTHER && s !== m && D.get(s).dropFromOthersDisabled) {
-    f(() => "dragged left all, putting shadow element back in the origin dz"), ge = !0, w = m;
-    const c = o === m ? r : [...D.get(m).items];
-    c.splice(Se, 0, ne), V(m, c, {
-      trigger: R.DRAGGED_LEFT_ALL,
-      id: M[O],
-      source: x.POINTER
-    });
+  if (Re = !1, t = t.filter((o) => !o[Ie]), g(() => `dragged entered items ${N(t)}`), D !== e.currentTarget) {
+    const i = I.get(D).items.filter((a) => !a[Ie]);
+    if (ee(D, i, {
+      trigger: C.DRAGGED_ENTERED_ANOTHER,
+      id: z[T],
+      source: M.POINTER
+    }), !W) return;
   }
-  V(e.currentTarget, r, {
-    trigger: R.DRAGGED_LEFT,
-    id: M[O],
-    source: x.POINTER
+  const { index: r } = e.detail.indexObj;
+  O = e.currentTarget, t.splice(r, 0, ge), ee(e.currentTarget, t, { trigger: C.DRAGGED_ENTERED, id: z[T], source: M.POINTER });
+}
+function Wt(e) {
+  if (!W) return;
+  g(() => ["dragged left", e.currentTarget, e.detail]);
+  const { items: t, dropFromOthersDisabled: n } = I.get(e.currentTarget);
+  if (n && e.currentTarget !== D && e.currentTarget !== O) {
+    g(() => "drop is currently disabled");
+    return;
+  }
+  const r = [...t], o = Ke(r);
+  o !== -1 && r.splice(o, 1);
+  const i = O;
+  O = void 0;
+  const { type: a, theOtherDz: s } = e.detail;
+  if (a === Me.OUTSIDE_OF_ANY || a === Me.LEFT_FOR_ANOTHER && s !== D && I.get(s).dropFromOthersDisabled) {
+    g(() => "dragged left all, putting shadow element back in the origin dz"), Re = !0, O = D;
+    const c = i === D ? r : [...I.get(D).items];
+    if (c.splice(Ve, 0, ge), ee(D, c, {
+      trigger: C.DRAGGED_LEFT_ALL,
+      id: z[T],
+      source: M.POINTER
+    }), !W) return;
+  }
+  ee(e.currentTarget, r, {
+    trigger: C.DRAGGED_LEFT,
+    id: z[T],
+    source: M.POINTER
   });
 }
-function mt(e) {
-  f(() => ["dragged is over index", e.currentTarget, e.detail]);
-  const { items: t, dropFromOthersDisabled: n } = D.get(e.currentTarget);
-  if (n && e.currentTarget !== m) {
-    f(() => "drop is currently disabled");
+function Ht(e) {
+  g(() => ["dragged is over index", e.currentTarget, e.detail]);
+  const { items: t, dropFromOthersDisabled: n } = I.get(e.currentTarget);
+  if (n && e.currentTarget !== D) {
+    g(() => "drop is currently disabled");
     return;
   }
   const r = [...t];
-  ge = !1;
-  const { index: i } = e.detail.indexObj, o = Ne(r);
-  o !== -1 && r.splice(o, 1), r.splice(i, 0, ne), V(e.currentTarget, r, { trigger: R.DRAGGED_OVER_INDEX, id: M[O], source: x.POINTER });
+  Re = !1;
+  const { index: o } = e.detail.indexObj, i = Ke(r);
+  i !== -1 && r.splice(i, 1), r.splice(o, 0, ge), ee(e.currentTarget, r, { trigger: C.DRAGGED_OVER_INDEX, id: z[T], source: M.POINTER });
 }
-function Te(e) {
+function $e(e) {
   e.preventDefault();
   const t = e.touches ? e.touches[0] : e;
-  _ = { x: t.clientX, y: t.clientY }, T.style.transform = `translate3d(${_.x - Z.x}px, ${_.y - Z.y}px, 0)`;
+  _ = { x: t.clientX, y: t.clientY }, b.style.transform = `translate3d(${_.x - Z.x}px, ${_.y - Z.y}px, 0)`;
 }
-function re() {
-  f(() => "dropped"), Ue = !0, window.removeEventListener("mousemove", Te), window.removeEventListener("touchmove", Te), window.removeEventListener("mouseup", re), window.removeEventListener("touchend", re), fn(), Qt(T), w || (f(() => "element was dropped right after it left origin but before entering somewhere else"), w = m), f(() => ["dropped in dz", w]);
-  let { items: e, type: t } = D.get(w);
-  we(
-    G.get(t),
-    (i) => D.get(i).dropTargetStyle,
-    (i) => D.get(i).dropTargetClasses
+function oe() {
+  g(() => "dropped"), Ae = !0, m.removeEventListener("mousemove", $e), m.removeEventListener("touchmove", $e), m.removeEventListener("mouseup", oe), m.removeEventListener("touchend", oe), rt(), Pn(b), O || (g(() => "element was dropped right after it left origin but before entering somewhere else"), O = D), g(() => ["dropped in dz", O]);
+  let { items: e, type: t } = I.get(O);
+  ut(
+    pt(t),
+    (o) => I.get(o).dropTargetStyle,
+    (o) => I.get(o).dropTargetClasses
   );
-  let n = Ne(e);
-  n === -1 && w === m && (n = Se), e = e.map((i) => i[le] ? M : i);
+  let n = Ke(e);
+  n === -1 && O === D && (n = Ve), e = e.map((o) => o[Ie] ? z : o);
   function r() {
-    He(), te(w, e, {
-      trigger: ge ? R.DROPPED_OUTSIDE_OF_ANY : R.DROPPED_INTO_ZONE,
-      id: M[O],
-      source: x.POINTER
-    }), w !== m && te(m, D.get(m).items, {
-      trigger: R.DROPPED_INTO_ANOTHER,
-      id: M[O],
-      source: x.POINTER
+    rt(), ft(), fe(O, e, {
+      trigger: Re ? C.DROPPED_OUTSIDE_OF_ANY : C.DROPPED_INTO_ZONE,
+      id: z[T],
+      source: M.POINTER
+    }), O !== D && fe(D, I.get(D).items, {
+      trigger: C.DROPPED_INTO_ANOTHER,
+      id: z[T],
+      source: M.POINTER
     });
-    const i = Array.from(w.children).find((o) => o.getAttribute(_e));
-    i && rn(i), mn();
+    const o = Array.from(O.children).find((i) => i.getAttribute(Ze));
+    o && Gn(o), Xn();
   }
-  D.get(w).dropAnimationDisabled ? r() : hn(n, r);
+  I.get(O).dropAnimationDisabled ? r() : Kn(n, r);
 }
-function hn(e, t) {
-  const n = e > -1 ? Pe(w.children[e], !1) : Pe(w, !1), r = {
-    x: n.left - parseFloat(T.style.left),
-    y: n.top - parseFloat(T.style.top)
-  }, { dropAnimationDurationMs: i } = D.get(w), o = `transform ${i}ms ease`;
-  T.style.transition = T.style.transition ? T.style.transition + "," + o : o, T.style.transform = `translate3d(${r.x}px, ${r.y}px, 0)`, window.setTimeout(t, i);
+function Kn(e, t) {
+  const n = e > -1 ? et(O.children[e], !1) : et(O, !1), r = {
+    x: n.left - parseFloat(b.style.left),
+    y: n.top - parseFloat(b.style.top)
+  }, { dropAnimationDurationMs: o } = I.get(O), i = `transform ${o}ms ease`;
+  b.style.transition = b.style.transition ? b.style.transition + "," + i : i, b.style.transform = `translate3d(${r.x}px, ${r.y}px, 0)`, _e = { timeout: Ne(m, Vt, o), finalize: t };
 }
-function pn(e, t) {
-  se.push({ dz: e, destroy: t }), window.requestAnimationFrame(() => {
-    gt(e), document.body.appendChild(e);
+function Vt() {
+  const { finalize: e } = _e;
+  _e = void 0, e();
+}
+function Kt() {
+  g(() => "the drag's window is going away"), Ae || oe(), _e && (we(_e.timeout), Vt());
+}
+function jn(e, t) {
+  const n = { dz: e, destroy: t };
+  se.push(n), y(e).requestAnimationFrame(() => {
+    se.includes(n) && (Yt(e), e.ownerDocument.body.appendChild(e));
   });
 }
-function mn() {
-  T && T.remove && T.remove(), A && A.remove && A.remove(), T = void 0, A = void 0, M = void 0, xe = void 0, m = void 0, Se = void 0, ne = void 0, w = void 0, Z = void 0, _ = void 0, W = !1, Ue = !1, He = void 0, ge = !1, U && clearTimeout(U), U = void 0, ae = !1, se.length && (f(() => ["will destroy zones that were removed during drag", se]), se.forEach(({ dz: e, destroy: t }) => {
+function Xn() {
+  b && b.remove && b.remove(), A && A.remove && A.remove(), b = void 0, A = void 0, z = void 0, be = void 0, D = void 0, Ve = void 0, ge = void 0, O = void 0, Z = void 0, _ = void 0, W = !1, Ae = !1, ft = void 0, Re = !1, m.removeEventListener("pagehide", Kt), m = void 0, we(X), X = void 0, Ee = !1, gt = !1, Y = void 0, se.length && (g(() => ["will destroy zones that were removed during drag", se]), se.forEach(({ dz: e, destroy: t }) => {
     t(), e.remove();
   }), se = []);
 }
-function En(e, t) {
-  let n = !1;
-  const r = {
+function qn(e, t) {
+  let n = !1, r = !1;
+  const o = {
     items: void 0,
     type: void 0,
     flipDurationMs: 0,
     dragDisabled: !1,
     morphDisabled: !1,
     dropFromOthersDisabled: !1,
-    dropTargetStyle: je,
+    dropTargetStyle: wt,
     dropTargetClasses: [],
     transformDraggedElement: () => {
     },
     centreDraggedOnCursor: !1,
+    useCursorForDetection: !1,
     dropAnimationDisabled: !1,
     delayTouchStartMs: 0
   };
-  f(() => [`dndzone good to go options: ${k(t)}, config: ${k(r)}`, { node: e }]);
-  let i = /* @__PURE__ */ new Map();
-  function o() {
-    window.addEventListener("mousemove", c, { passive: !1 }), window.addEventListener("touchmove", c, { passive: !1, capture: !1 }), window.addEventListener("mouseup", s, { passive: !1 }), window.addEventListener("touchend", s, { passive: !1 });
+  g(() => [`dndzone good to go options: ${N(t)}, config: ${N(o)}`, { node: e }]);
+  function i() {
+    m.addEventListener("mousemove", u, { passive: !1 }), m.addEventListener("touchmove", u, { passive: !1, capture: !1 }), m.addEventListener("mouseup", c, { passive: !1 }), m.addEventListener("touchend", c, { passive: !1 }), m.addEventListener("pagehide", s);
   }
   function a() {
-    window.removeEventListener("mousemove", c), window.removeEventListener("touchmove", c), window.removeEventListener("mouseup", s), window.removeEventListener("touchend", s), U && (clearTimeout(U), U = void 0, ae = !1);
+    m.removeEventListener("mousemove", u), m.removeEventListener("touchmove", u), m.removeEventListener("mouseup", c), m.removeEventListener("touchend", c), m.removeEventListener("pagehide", s), X && (we(X), X = void 0, Ee = !1);
   }
-  function s(d) {
-    if (a(), A = void 0, Z = void 0, _ = void 0, d.type === "touchend") {
-      const u = new Event("click", {
+  function s() {
+    Y === e && (a(), m = void 0, Y = void 0, A = void 0, Z = void 0, _ = void 0);
+  }
+  function c(l) {
+    if (Y === e && (s(), l.type === "touchend")) {
+      const f = new (y(l.target)).Event("click", {
         bubbles: !0,
         cancelable: !0
       });
-      d.target.dispatchEvent(u);
+      l.target.dispatchEvent(f);
     }
   }
-  function c(d) {
-    const u = !!d.touches, p = u ? d.touches[0] : d;
-    if (u && r.delayTouchStartMs > 0 && !ae) {
-      _ = { x: p.clientX, y: p.clientY }, (Math.abs(_.x - Z.x) >= pe || Math.abs(_.y - Z.y) >= pe) && (U && (clearTimeout(U), U = void 0), s(d));
+  function u(l) {
+    if (r || Y !== e) return;
+    const f = !!l.touches, h = f ? l.touches[0] : l;
+    if (f && o.delayTouchStartMs > 0 && !Ee) {
+      _ = { x: h.clientX, y: h.clientY }, (Math.abs(_.x - Z.x) >= Se || Math.abs(_.y - Z.y) >= Se) && (we(X), X = void 0, c(l));
       return;
     }
-    d.preventDefault(), _ = { x: p.clientX, y: p.clientY }, (Math.abs(_.x - Z.x) >= pe || Math.abs(_.y - Z.y) >= pe) && (a(), l());
+    l.preventDefault(), _ = { x: h.clientX, y: h.clientY }, (Math.abs(_.x - Z.x) >= Se || Math.abs(_.y - Z.y) >= Se) && E();
   }
-  function g(d) {
-    if (d.target !== d.currentTarget && (d.target.value !== void 0 || d.target.isContentEditable)) {
-      f(() => "won't initiate drag on a nested input element");
+  function p(l) {
+    if (l.target !== l.currentTarget && (l.target.value !== void 0 || l.target.isContentEditable)) {
+      g(() => "won't initiate drag on a nested input element");
       return;
     }
-    if (d.button) {
-      f(() => `ignoring none left click button: ${d.button}`);
+    if (l.button) {
+      g(() => `ignoring none left click button: ${l.button}`);
       return;
     }
-    if (W) {
-      f(() => "cannot start a new drag before finalizing previous one");
+    if (r || W || Y) {
+      g(() => "cannot start a new drag before finalizing the current drag or pending gesture");
       return;
     }
-    const u = !!d.touches, p = u && r.delayTouchStartMs > 0;
-    p || d.preventDefault(), d.stopPropagation();
-    const L = u ? d.touches[0] : d;
-    Z = { x: L.clientX, y: L.clientY }, _ = { ...Z }, A = d.currentTarget, p && (ae = !1, U = window.setTimeout(() => {
-      A && (ae = !0, a(), l());
-    }, r.delayTouchStartMs)), o();
+    const f = !!l.touches, h = f && o.delayTouchStartMs > 0;
+    h || l.preventDefault(), l.stopPropagation(), Y = e;
+    const v = f ? l.touches[0] : l;
+    if (Z = { x: v.clientX, y: v.clientY }, _ = { ...Z }, A = l.currentTarget, m = y(A), h) {
+      const x = A;
+      Ee = !1, X = Ne(
+        m,
+        () => {
+          r || Y !== e || A !== x || (Ee = !0, E());
+        },
+        o.delayTouchStartMs
+      );
+    }
+    i();
   }
-  function l() {
-    f(() => [`drag start config: ${k(r)}`, A]), W = !0, Re();
-    const d = i.get(A);
-    Se = d, m = A.parentElement;
-    const u = m.closest("dialog") || m.closest("[popover]") || m.getRootNode(), p = u.body || u, { items: L, type: H, centreDraggedOnCursor: B } = r, S = [...L];
-    M = S[d], xe = H, ne = gn(M), T = Jt(A, B && _), p.appendChild(T);
-    function N() {
-      if (!A) {
-        f(() => "originalDragTarget became undefined, aborting keepOriginalElementInDom");
-        return;
-      }
-      A.parentElement ? window.requestAnimationFrame(N) : (A.setAttribute(Xe, !0), p.appendChild(A), un(), gt(A), T.focus());
+  function E() {
+    if (r || Y !== e || W || !A?.parentElement) {
+      s();
+      return;
     }
-    window.requestAnimationFrame(N), me(
-      Array.from(G.get(r.type)).filter((E) => E === m || !D.get(E).dropFromOthersDisabled),
-      (E) => D.get(E).dropTargetStyle,
-      (E) => D.get(E).dropTargetClasses
-    ), S.splice(d, 1, ne), He = on(m), V(m, S, { trigger: R.DRAG_STARTED, id: M[O], source: x.POINTER }), window.addEventListener("mousemove", Te, { passive: !1 }), window.addEventListener("touchmove", Te, { passive: !1, capture: !1 }), window.addEventListener("mouseup", re, { passive: !1 }), window.addEventListener("touchend", re, { passive: !1 });
+    a(), Y = void 0, g(() => [`drag start config: ${N(o)}`, A]), W = !0, He(), D = A.parentElement;
+    const l = Array.prototype.indexOf.call(D.children, A);
+    Ve = l;
+    const f = D.closest("dialog") || D.closest("[popover]") || D.getRootNode(), h = f.body || f, { items: v, type: x, centreDraggedOnCursor: G, useCursorForDetection: k } = o, F = [...v];
+    z = F[l], be = x, ge = Vn(z), gt = k, b = Mn(A, G && _), h.appendChild(b);
+    function j() {
+      if (!(!b || Ae))
+        if (A.parentElement)
+          m.requestAnimationFrame(j);
+        else {
+          if (A.setAttribute(It, !0), h.appendChild(A), Hn(), !b) return;
+          Yt(A), b.focus();
+        }
+    }
+    m.requestAnimationFrame(j), nt(
+      pt(o.type).filter((L) => L === D || !I.get(L).dropFromOthersDisabled),
+      (L) => I.get(L).dropTargetStyle,
+      (L) => I.get(L).dropTargetClasses
+    ), F.splice(l, 1, ge), ft = kn(D), m.addEventListener("mousemove", $e, { passive: !1 }), m.addEventListener("touchmove", $e, { passive: !1, capture: !1 }), m.addEventListener("mouseup", oe, { passive: !1 }), m.addEventListener("touchend", oe, { passive: !1 }), m.addEventListener("pagehide", Kt), ee(D, F, { trigger: C.DRAG_STARTED, id: z[T], source: M.POINTER });
   }
-  function h({
-    items: d = void 0,
-    flipDurationMs: u = 0,
-    type: p = sn,
-    dragDisabled: L = !1,
-    morphDisabled: H = !1,
-    dropFromOthersDisabled: B = !1,
-    dropTargetStyle: S = je,
-    dropTargetClasses: N = [],
-    transformDraggedElement: E = () => {
+  function d({
+    items: l = void 0,
+    flipDurationMs: f = 0,
+    type: h = Bn,
+    dragDisabled: v = !1,
+    morphDisabled: x = !1,
+    dropFromOthersDisabled: G = !1,
+    dropTargetStyle: k = wt,
+    dropTargetClasses: F = [],
+    transformDraggedElement: j = () => {
     },
-    centreDraggedOnCursor: bt = !1,
-    dropAnimationDisabled: vt = !1,
-    delayTouchStart: ie = !1
+    centreDraggedOnCursor: L = !1,
+    useCursorForDetection: P = !1,
+    dropAnimationDisabled: nn = !1,
+    delayTouchStart: pe = !1
   }) {
-    r.dropAnimationDurationMs = u;
-    let Le = 0;
-    ie === !0 ? Le = ln : typeof ie == "number" && isFinite(ie) && ie >= 0 && (Le = ie), r.delayTouchStartMs = Le, r.type && p !== r.type && Ke(e, r.type), r.type = p, r.items = [...d], r.dragDisabled = L, r.morphDisabled = H, r.transformDraggedElement = E, r.centreDraggedOnCursor = bt, r.dropAnimationDisabled = vt, n && W && !Ue && (!Gt(S, r.dropTargetStyle) || !Bt(N, r.dropTargetClasses)) && (we(
+    const rn = W && e.ownerDocument.defaultView === m, yt = e === D || o.type === be && !o.dropFromOthersDisabled, bt = e === D || h === be && !G;
+    o.dropAnimationDurationMs = f;
+    let je = 0;
+    pe === !0 ? je = Zn : typeof pe == "number" && isFinite(pe) && pe >= 0 && (je = pe), o.delayTouchStartMs = je, o.type && h !== o.type && At(e, o.type), o.type = h, o.items = [...l], o.dragDisabled = v, o.morphDisabled = x, o.transformDraggedElement = j, o.centreDraggedOnCursor = L, o.useCursorForDetection = P, o.dropAnimationDisabled = nn, n && rn && !Ae && (yt !== bt || !sn(k, o.dropTargetStyle) || !an(F, o.dropTargetClasses)) && (yt && ut(
       [e],
-      () => r.dropTargetStyle,
-      () => N
-    ), me(
+      () => o.dropTargetStyle,
+      () => o.dropTargetClasses
+    ), bt && nt(
       [e],
-      () => S,
-      () => N
-    )), r.dropTargetStyle = S, r.dropTargetClasses = [...N];
-    function he(b, C) {
-      return D.get(b) ? D.get(b)[C] : r[C];
-    }
-    n && W && r.dropFromOthersDisabled !== B && (B ? we(
-      [e],
-      (b) => he(b, "dropTargetStyle"),
-      (b) => he(b, "dropTargetClasses")
-    ) : me(
-      [e],
-      (b) => he(b, "dropTargetStyle"),
-      (b) => he(b, "dropTargetClasses")
-    )), r.dropFromOthersDisabled = B, D.set(e, r), cn(e, p);
-    const Ot = W ? Ne(r.items) : -1;
-    for (let b = 0; b < e.children.length; b++) {
-      const C = e.children[b];
-      if (tn(C, L), b === Ot) {
-        H || en(T, C, _.x, _.y), r.transformDraggedElement(T, M, b), nn(C);
+      () => k,
+      () => F
+    )), o.dropTargetStyle = k, o.dropTargetClasses = [...F], o.dropFromOthersDisabled = G, I.set(e, o), Wn(e, h);
+    const on = W ? Ke(o.items) : -1;
+    for (let he = 0; he < e.children.length; he++) {
+      const U = e.children[he];
+      if ($n(U, v), he === on) {
+        x || Fn(b, U, _.x, _.y), o.transformDraggedElement(b, z, he), zn(U);
         continue;
       }
-      C.removeEventListener("mousedown", Ce.get(C)), C.removeEventListener("touchstart", Ce.get(C)), L || (C.addEventListener("mousedown", g), C.addEventListener("touchstart", g), Ce.set(C, g)), i.set(C, b), n || (n = !0);
+      U.removeEventListener("mousedown", De.get(U)), U.removeEventListener("touchstart", De.get(U)), v || (U.addEventListener("mousedown", p), U.addEventListener("touchstart", p), De.set(U, p));
     }
+    n = !0;
   }
-  return h(t), {
-    update: (d) => {
-      f(() => `pointer dndzone will update newOptions: ${k(d)}`), h(d);
+  return d(t), {
+    update: (l) => {
+      g(() => `pointer dndzone will update newOptions: ${N(l)}`), d(l);
     },
     destroy: () => {
-      function d() {
-        f(() => "pointer dndzone will destroy"), Ke(e, D.get(e).type), D.delete(e);
+      if (r) return;
+      r = !0, s();
+      for (const f of e.children)
+        f.removeEventListener("mousedown", De.get(f)), f.removeEventListener("touchstart", De.get(f));
+      function l() {
+        g(() => "pointer dndzone will destroy");
+        const f = I.get(e);
+        f && (At(e, f.type), I.delete(e));
       }
-      W && !e.closest(`[${Xe}]`) ? (f(() => "pointer dndzone will be scheduled for destruction"), pn(e, d)) : d();
+      W && !e.closest(`[${It}]`) ? (g(() => "pointer dndzone will be scheduled for destruction"), jn(e, l)) : l();
     }
   };
 }
-const $e = {
+const ot = {
   DND_ZONE_ACTIVE: "dnd-zone-active",
   DND_ZONE_DRAG_DISABLED: "dnd-zone-drag-disabled"
-}, Et = {
-  [$e.DND_ZONE_ACTIVE]: "Tab to one the items and press space-bar or enter to start dragging it",
-  [$e.DND_ZONE_DRAG_DISABLED]: "This is a disabled drag and drop list"
-}, Dn = "dnd-action-aria-alert";
-let y;
-function ke() {
-  y || (y = document.createElement("div"), function() {
-    y.id = Dn, y.style.position = "fixed", y.style.bottom = "0", y.style.left = "0", y.style.zIndex = "-5", y.style.opacity = "0", y.style.height = "0", y.style.width = "0", y.setAttribute("role", "alert");
-  }(), document.body.prepend(y), Object.entries(Et).forEach(([e, t]) => document.body.prepend(Tn(e, t))));
+}, ht = {
+  [ot.DND_ZONE_ACTIVE]: "zoneActiveInstruction",
+  [ot.DND_ZONE_DRAG_DISABLED]: "zoneDragDisabledInstruction"
+}, ae = {
+  dragStarted: ({ itemLabel: e, zoneLabel: t, canMoveBetweenZones: n }) => `Started dragging item ${e}. Use the arrow keys to move it within its list ${t}` + (n ? ", or tab to another list in order to move the item into it" : ""),
+  movedToPosition: ({ itemLabel: e, zoneLabel: t, position: n }) => `Moved item ${e} to position ${n} in the list ${t}`,
+  movedToZoneEnd: ({ itemLabel: e, zoneLabel: t }) => `Moved item ${e} to the end of the list ${t}`,
+  movedToZoneStart: ({ itemLabel: e, zoneLabel: t }) => `Moved item ${e} to the beginning of the list ${t}`,
+  dropped: ({ itemLabel: e }) => `Stopped dragging item ${e}`,
+  zoneActiveInstruction: ({ keyboardDragTrigger: e }) => `Tab to one the items and press ${hn[e]} to start dragging it`,
+  zoneDragDisabledInstruction: "This is a disabled drag and drop list"
+}, Jn = ["dragStarted", "movedToPosition", "movedToZoneEnd", "movedToZoneStart", "dropped"], Qn = ["zoneActiveInstruction"], er = ["zoneDragDisabledInstruction"];
+let it = { ...ae }, mt = { keyboardDragTrigger: dt };
+const tr = "dnd-action-aria-alert", K = /* @__PURE__ */ new Map();
+function st(e) {
+  if (K.has(e))
+    return;
+  const t = e.createElement("div");
+  (function() {
+    t.id = tr, t.style.position = "fixed", t.style.bottom = "0", t.style.left = "0", t.style.zIndex = "-5", t.style.opacity = "0", t.style.height = "0", t.style.width = "0", t.setAttribute("role", "alert");
+  })(), e.body.prepend(t), K.forEach((n, r) => !r.defaultView && K.delete(r)), K.set(e, t), Object.entries(ht).forEach(
+    ([n, r]) => e.body.prepend(or(e, n, Dt(r, mt)))
+  );
 }
-function yn() {
-  return Ze ? null : (document.readyState === "complete" ? ke() : window.addEventListener("DOMContentLoaded", ke), { ...$e });
+function nr(e) {
+  return We ? null : (e = e || document, e.readyState !== "loading" ? st(e) : e.addEventListener("DOMContentLoaded", () => st(e), { once: !0 }), { ...ot });
 }
-function wn() {
-  Ze || !y || (Object.keys(Et).forEach((e) => document.getElementById(e)?.remove()), y.remove(), y = void 0);
+function rr(e) {
+  if (We) return;
+  e = e || document;
+  const t = K.get(e);
+  t && (Object.keys(ht).forEach((n) => e.getElementById(n)?.remove()), t.remove(), K.delete(e));
 }
-function Tn(e, t) {
-  const n = document.createElement("div");
-  return n.id = e, n.innerHTML = `<p>${t}</p>`, n.style.display = "none", n.style.position = "fixed", n.style.zIndex = "-5", n;
+function or(e, t, n) {
+  const r = e.createElement("div");
+  return r.id = t, jt(r, n), r.style.display = "none", r.style.position = "fixed", r.style.zIndex = "-5", r;
 }
-function Q(e) {
-  if (Ze) return;
-  y || ke(), y.innerHTML = "";
-  const t = document.createTextNode(e);
-  y.appendChild(t), y.style.display = "none", y.style.display = "inline";
+function jt(e, t) {
+  e.replaceChildren();
+  const n = e.ownerDocument.createElement("p");
+  n.textContent = t, e.appendChild(n);
 }
-const bn = "--any--", qe = {
+function ir(e, t) {
+  if (We) return;
+  t = t || document, K.has(t) || st(t);
+  const n = K.get(t);
+  n.innerHTML = "";
+  const r = t.createTextNode(e);
+  n.appendChild(r), n.style.display = "none", n.style.display = "inline";
+}
+function Ir(e) {
+  if (e == null)
+    it = { ...ae };
+  else {
+    if (typeof e != "object" || Array.isArray(e))
+      throw new Error(`setAriaStrings expects an object or null but instead got a ${typeof e}, ${N(e)}`);
+    Object.keys(e).forEach((t) => {
+      if (!Object.prototype.hasOwnProperty.call(ae, t))
+        throw new Error(`Can't set non existing aria string ${t}! Supported strings: ${Object.keys(ae)}`);
+      const n = e[t];
+      if (Jn.includes(t) && typeof n != "function")
+        throw new Error(`${t} should be a function but instead it is a ${typeof n}, ${N(n)}`);
+      if (Qn.includes(t) && typeof n != "string" && typeof n != "function")
+        throw new Error(`${t} should be a string or a function but instead it is a ${typeof n}, ${N(n)}`);
+      if (er.includes(t) && typeof n != "string")
+        throw new Error(`${t} should be a string but instead it is a ${typeof n}, ${N(n)}`);
+    }), it = { ...ae, ...e };
+  }
+  Xt();
+}
+function _t(e, t, n) {
+  const r = e[t];
+  return typeof r == "function" ? r(n) : r;
+}
+function Dt(e, t) {
+  try {
+    return _t(it, e, t);
+  } catch (n) {
+    g(() => [`aria string formatter for "${e}" threw, falling back to the default`, n]);
+    try {
+      return _t(ae, e, t);
+    } catch (r) {
+      return g(() => [`default aria string formatter for "${e}" also threw`, r]), "";
+    }
+  }
+}
+function Xt() {
+  We || K.forEach(
+    (e, t) => Object.entries(ht).forEach(([n, r]) => {
+      const o = t.getElementById(n);
+      o && jt(o, Dt(r, mt));
+    })
+  );
+}
+function sr(e) {
+  mt = { ...e }, Xt();
+}
+function le(e, t, n) {
+  ir(Dt(e, t), n);
+}
+let Le = dt;
+function Ar(e) {
+  if (e == null)
+    Le = dt;
+  else {
+    if (typeof e != "string" || !Object.prototype.hasOwnProperty.call(Je, e))
+      throw new Error(
+        `setKeyboardDragTrigger expects one of ${Object.keys(Je).map((t) => `"${t}"`).join(", ")} or null but instead got a ${typeof e}, ${N(e)}`
+      );
+    Le = e;
+  }
+  sr({ keyboardDragTrigger: Le });
+}
+function qt(e) {
+  return Je[Le].includes(e);
+}
+const ar = "--any--", Ot = {
   outline: "rgba(255, 255, 102, 0.7) solid 2px"
 };
-let P = !1, ze, I, K = "", X, F, Y = "";
-const be = /* @__PURE__ */ new WeakSet(), Je = /* @__PURE__ */ new WeakMap(), Qe = /* @__PURE__ */ new WeakMap(), Ge = /* @__PURE__ */ new Map(), v = /* @__PURE__ */ new Map(), z = /* @__PURE__ */ new Map();
-let ve;
-function vn(e, t) {
-  f(() => "registering drop-zone if absent"), z.size === 0 && (f(() => "adding global keydown and click handlers"), ve = yn(), window.addEventListener("keydown", Dt), window.addEventListener("click", yt)), z.has(t) || z.set(t, /* @__PURE__ */ new Set()), z.get(t).has(e) || (z.get(t).add(e), it());
+let S = !1, de, R, H = "", V, $, J = "", ze;
+const Ge = /* @__PURE__ */ new WeakSet(), Xe = /* @__PURE__ */ new WeakMap(), qe = /* @__PURE__ */ new WeakMap(), at = /* @__PURE__ */ new Map(), w = /* @__PURE__ */ new Map(), Q = /* @__PURE__ */ new Map(), ke = /* @__PURE__ */ new Map(), Be = /* @__PURE__ */ new Map();
+let ct;
+function cr(e) {
+  const t = [e];
+  for (let n = e.defaultView?.frameElement; n && t[t.length - 1] !== document; n = y(n).frameElement)
+    t.push(n.ownerDocument);
+  return t;
 }
-function et(e, t) {
-  f(() => "unregistering drop-zone"), I === e && ue(), z.get(t).delete(e), ot(), z.get(t).size === 0 && z.delete(t), z.size === 0 && (f(() => "removing global keydown and click handlers"), window.removeEventListener("keydown", Dt), window.removeEventListener("click", yt), ve = void 0, wn());
+function lr(e) {
+  const t = cr(e.ownerDocument);
+  t.forEach((n, r) => {
+    let o = Be.get(n);
+    if (!o) {
+      g(() => "adding global keydown and click handlers");
+      const i = { keydown: ur, click: fr, pagehide: gr };
+      o = { win: n.defaultView, zoneCount: 0, documentCount: 0, handlers: {} }, Object.entries(i).forEach(([a, s]) => {
+        o.handlers[a] = (c) => s(c), o.win?.addEventListener(a, o.handlers[a]);
+      }), Be.set(n, o);
+    }
+    o.documentCount++, r === 0 && o.zoneCount++ === 0 && (ct = nr(n));
+  }), ke.set(e, t);
 }
-function Dt(e) {
-  if (P)
+function Jt(e) {
+  const t = ke.get(e);
+  t && (ke.delete(e), t.forEach((n, r) => {
+    const o = Be.get(n);
+    r === 0 && --o.zoneCount === 0 && rr(n), !(--o.documentCount > 0) && (g(() => "removing global keydown and click handlers"), Be.delete(n), Object.entries(o.handlers).forEach(([i, a]) => o.win?.removeEventListener(i, a)));
+  }));
+}
+function dr(e, t) {
+  g(() => "registering drop-zone if absent"), Q.has(t) || Q.set(t, /* @__PURE__ */ new Set()), Q.get(t).has(e) || (Q.get(t).add(e), Mt()), ke.get(e)?.[0] !== e.ownerDocument && (Jt(e), lr(e));
+}
+function Rt(e, t) {
+  g(() => "unregistering drop-zone"), S && R === e && ie();
+  const n = Q.get(t);
+  !n || !n.delete(e) || (Pt(), n.size === 0 && Q.delete(t), Jt(e));
+}
+function ur(e) {
+  if (S)
     switch (e.key) {
       case "Escape": {
-        ue();
+        ie();
         break;
       }
     }
 }
-function yt() {
-  P && (be.has(document.activeElement) || (f(() => "clicked outside of any draggable"), ue()));
+function fr(e) {
+  S && (Ge.has(e.currentTarget.document.activeElement) || (g(() => "clicked outside of any draggable"), ie()));
 }
-function On(e) {
-  if (f(() => "zone focus"), !P) return;
+function gr(e) {
+  S && R && y(R) === e.currentTarget && (g(() => "the focused zone's window is going away"), ie());
+}
+function ve(e, t = ze) {
+  return e.ownerDocument === t;
+}
+function pr(e, t) {
+  const n = e.getBoundingClientRect(), r = t.getBoundingClientRect();
+  return n.top < r.top || n.left < r.left;
+}
+function Et(e) {
+  const t = w.get(e);
+  return t.type === de && !t.dropFromOthersDisabled && !V.contains(e) && ve(e);
+}
+function Qt(e) {
+  return e !== R && Et(e) ? 0 : -1;
+}
+function hr() {
+  w.forEach((e, t) => {
+    t.tabIndex = Qt(t);
+  });
+}
+function mr() {
+  return w.get(R)?.items.some((t) => t[T] === $) ? !0 : (g(() => "dragged item is gone, dropping"), ie(), !1);
+}
+function St(e) {
+  if (g(() => "zone focus"), !S) return;
   const t = e.currentTarget;
-  if (t === I) return;
-  K = t.getAttribute("aria-label") || "";
-  const { items: n } = v.get(I), r = n.find((g) => g[O] === F), i = n.indexOf(r), o = n.splice(i, 1)[0], { items: a, autoAriaDisabled: s } = v.get(t);
-  t.getBoundingClientRect().top < I.getBoundingClientRect().top || t.getBoundingClientRect().left < I.getBoundingClientRect().left ? (a.push(o), s || Q(`Moved item ${Y} to the end of the list ${K}`)) : (a.unshift(o), s || Q(`Moved item ${Y} to the beginning of the list ${K}`)), te(I, n, { trigger: R.DROPPED_INTO_ANOTHER, id: F, source: x.KEYBOARD }), te(t, a, { trigger: R.DROPPED_INTO_ZONE, id: F, source: x.KEYBOARD }), I = t;
+  if (t === R || !Et(t) || !mr()) return;
+  const n = R, r = $;
+  H = t.getAttribute("aria-label") || "";
+  const { items: o } = w.get(R), i = o.find((p) => p[T] === $), a = o.indexOf(i), s = o.splice(a, 1)[0], { items: c, autoAriaDisabled: u } = w.get(t);
+  pr(t, R) ? (c.push(s), u || le(
+    "movedToZoneEnd",
+    {
+      itemLabel: J,
+      zoneLabel: H,
+      position: c.length,
+      count: c.length
+    },
+    t.ownerDocument
+  )) : (c.unshift(s), u || le(
+    "movedToZoneStart",
+    {
+      itemLabel: J,
+      zoneLabel: H,
+      position: 1,
+      count: c.length
+    },
+    t.ownerDocument
+  )), S && (R = t), fe(n, o, { trigger: C.DROPPED_INTO_ANOTHER, id: r, source: M.KEYBOARD }), w.has(t) && fe(t, c, { trigger: C.DROPPED_INTO_ZONE, id: r, source: M.KEYBOARD });
 }
-function wt() {
-  Ge.forEach(({ update: e }, t) => e(v.get(t)));
+function en() {
+  at.forEach(({ update: e }, t) => e(w.get(t)));
 }
-function ue(e = !0) {
-  f(() => "drop"), v.get(I).autoAriaDisabled || Q(`Stopped dragging item ${Y}`), be.has(document.activeElement) && document.activeElement.blur(), e && V(I, v.get(I).items, {
-    trigger: R.DRAG_STOPPED,
-    id: F,
-    source: x.KEYBOARD
-  }), we(
-    z.get(ze),
-    (t) => v.get(t).dropTargetStyle,
-    (t) => v.get(t).dropTargetClasses
-  ), X = null, F = null, Y = "", ze = null, I = null, K = "", P = !1, wt();
+function ie(e = !0) {
+  if (!S || !R) return;
+  g(() => "drop");
+  const t = R, n = w.get(t), r = $, o = de;
+  if (!n) return;
+  const i = J, a = H, s = ze;
+  if (V = null, $ = null, J = "", de = null, R = null, H = "", ze = void 0, S = !1, !n.autoAriaDisabled) {
+    const p = n.items, E = p.findIndex((d) => d[T] === r);
+    le(
+      "dropped",
+      {
+        itemLabel: i,
+        zoneLabel: a,
+        position: (E < 0 ? 0 : E) + 1,
+        count: p.length
+      },
+      t.ownerDocument
+    );
+  }
+  const { activeElement: c } = t.ownerDocument;
+  Ge.has(c) && c.blur(), e && ee(t, n.items, {
+    trigger: C.DRAG_STOPPED,
+    id: r,
+    source: M.KEYBOARD
+  });
+  const u = Q.get(o);
+  u && ut(
+    Array.from(u).filter((p) => ve(p, s)),
+    (p) => w.get(p).dropTargetStyle,
+    (p) => w.get(p).dropTargetClasses
+  ), en();
 }
-function An(e, t) {
-  const n = {
+function Dr(e, t) {
+  let n = !1;
+  const r = {
     items: void 0,
     type: void 0,
     dragDisabled: !1,
     zoneTabIndex: 0,
     zoneItemTabIndex: 0,
     dropFromOthersDisabled: !1,
-    dropTargetStyle: qe,
+    dropTargetStyle: Ot,
     dropTargetClasses: [],
     autoAriaDisabled: !1
   };
-  function r(l, h, d) {
-    l.length <= 1 || l.splice(d, 1, l.splice(h, 1, l[d])[0]);
+  function o(d, l, f) {
+    d.length <= 1 || d.splice(f, 1, d.splice(l, 1, d[f])[0]);
   }
-  function i(l) {
-    switch (f(() => ["handling key down", l.key]), l.key) {
+  function i(d) {
+    return S && e === R && ve(e) && d.currentTarget === V && d.target === V;
+  }
+  function a(d) {
+    switch (g(() => ["handling key down", d.key]), d.key) {
       case "Enter":
       case " ": {
-        if ((l.target.disabled !== void 0 || l.target.href || l.target.isContentEditable) && !be.has(l.target))
+        if (!qt(d.key) || (d.target.disabled !== void 0 || d.target.href || d.target.isContentEditable) && !Ge.has(d.target))
           return;
-        l.preventDefault(), l.stopPropagation(), P ? ue() : o(l);
+        d.preventDefault(), d.stopPropagation(), S ? ie() : s(d);
         break;
       }
       case "ArrowDown":
       case "ArrowRight": {
-        if (!P) return;
-        l.preventDefault(), l.stopPropagation();
-        const { items: h } = v.get(e), d = Array.from(e.children), u = d.indexOf(l.currentTarget);
-        f(() => ["arrow down", u]), u < d.length - 1 && (n.autoAriaDisabled || Q(`Moved item ${Y} to position ${u + 2} in the list ${K}`), r(h, u, u + 1), te(e, h, { trigger: R.DROPPED_INTO_ZONE, id: F, source: x.KEYBOARD }));
+        if (!i(d)) return;
+        d.preventDefault(), d.stopPropagation();
+        const { items: l } = w.get(e), f = Array.from(e.children), h = f.indexOf(d.currentTarget);
+        if (g(() => ["arrow down", h]), h < f.length - 1) {
+          if (r.autoAriaDisabled || le(
+            "movedToPosition",
+            {
+              itemLabel: J,
+              zoneLabel: H,
+              position: h + 2,
+              count: l.length
+            },
+            e.ownerDocument
+          ), !i(d)) break;
+          o(l, h, h + 1), fe(e, l, { trigger: C.DROPPED_INTO_ZONE, id: $, source: M.KEYBOARD });
+        }
         break;
       }
       case "ArrowUp":
       case "ArrowLeft": {
-        if (!P) return;
-        l.preventDefault(), l.stopPropagation();
-        const { items: h } = v.get(e), u = Array.from(e.children).indexOf(l.currentTarget);
-        f(() => ["arrow up", u]), u > 0 && (n.autoAriaDisabled || Q(`Moved item ${Y} to position ${u} in the list ${K}`), r(h, u, u - 1), te(e, h, { trigger: R.DROPPED_INTO_ZONE, id: F, source: x.KEYBOARD }));
+        if (!i(d)) return;
+        d.preventDefault(), d.stopPropagation();
+        const { items: l } = w.get(e), h = Array.from(e.children).indexOf(d.currentTarget);
+        if (g(() => ["arrow up", h]), h > 0) {
+          if (r.autoAriaDisabled || le(
+            "movedToPosition",
+            {
+              itemLabel: J,
+              zoneLabel: H,
+              position: h,
+              count: l.length
+            },
+            e.ownerDocument
+          ), !i(d)) break;
+          o(l, h, h - 1), fe(e, l, { trigger: C.DROPPED_INTO_ZONE, id: $, source: M.KEYBOARD });
+        }
         break;
       }
     }
   }
-  function o(l) {
-    f(() => "drag start"), s(l.currentTarget), I = e, ze = n.type, P = !0;
-    const h = Array.from(z.get(n.type)).filter((d) => d === I || !v.get(d).dropFromOthersDisabled);
-    if (me(
-      h,
-      (d) => v.get(d).dropTargetStyle,
-      (d) => v.get(d).dropTargetClasses
-    ), !n.autoAriaDisabled) {
-      let d = `Started dragging item ${Y}. Use the arrow keys to move it within its list ${K}`;
-      h.length > 1 && (d += ", or tab to another list in order to move the item into it"), Q(d);
+  function s(d) {
+    g(() => "drag start"), u(d.currentTarget), R = e, H = e.getAttribute("aria-label") || "", de = r.type, S = !0, ze = e.ownerDocument;
+    const l = Array.from(Q.get(r.type)).filter((f) => f === R || Et(f));
+    if (nt(
+      l,
+      (f) => w.get(f).dropTargetStyle,
+      (f) => w.get(f).dropTargetClasses
+    ), !r.autoAriaDisabled) {
+      const f = w.get(e).items, h = f.findIndex((v) => v[T] === $);
+      le(
+        "dragStarted",
+        {
+          itemLabel: J,
+          zoneLabel: H,
+          position: (h < 0 ? 0 : h) + 1,
+          count: f.length,
+          canMoveBetweenZones: l.length > 1
+        },
+        e.ownerDocument
+      );
     }
-    V(e, v.get(e).items, { trigger: R.DRAG_STARTED, id: F, source: x.KEYBOARD }), wt();
+    S && (ee(e, w.get(e).items, { trigger: C.DRAG_STARTED, id: $, source: M.KEYBOARD }), en());
   }
-  function a(l) {
-    P && l.currentTarget !== X && (l.stopPropagation(), ue(!1), o(l));
+  function c(d) {
+    S && d.currentTarget !== V && (d.stopPropagation(), ie(!1), s(d));
   }
-  function s(l) {
-    const { items: h } = v.get(e), d = Array.from(e.children), u = d.indexOf(l);
-    X = l, X.tabIndex = n.zoneItemTabIndex, F = h[u][O], Y = d[u].getAttribute("aria-label") || "";
+  function u(d) {
+    const { items: l } = w.get(e), f = Array.from(e.children), h = f.indexOf(d);
+    V = d, V.tabIndex = r.zoneItemTabIndex, $ = l[h][T], J = f[h].getAttribute("aria-label") || "";
   }
-  function c({
-    items: l = [],
-    type: h = bn,
-    dragDisabled: d = !1,
-    zoneTabIndex: u = 0,
-    zoneItemTabIndex: p = 0,
-    dropFromOthersDisabled: L = !1,
-    dropTargetStyle: H = qe,
-    dropTargetClasses: B = [],
-    autoAriaDisabled: S = !1
+  function p({
+    items: d = [],
+    type: l = ar,
+    dragDisabled: f = !1,
+    zoneTabIndex: h = 0,
+    zoneItemTabIndex: v = 0,
+    dropFromOthersDisabled: x = !1,
+    dropTargetStyle: G = Ot,
+    dropTargetClasses: k = [],
+    autoAriaDisabled: F = !1
   }) {
-    n.items = [...l], n.dragDisabled = d, n.dropFromOthersDisabled = L, n.zoneTabIndex = u, n.zoneItemTabIndex = p, n.dropTargetStyle = H, n.dropTargetClasses = B, n.autoAriaDisabled = S, n.type && h !== n.type && et(e, n.type), n.type = h, vn(e, h), S || (e.setAttribute("aria-disabled", d), e.setAttribute("role", "list"), e.setAttribute("aria-describedby", d ? ve.DND_ZONE_DRAG_DISABLED : ve.DND_ZONE_ACTIVE)), v.set(e, n), P ? e.tabIndex = e === I || X.contains(e) || n.dropFromOthersDisabled || I && n.type !== v.get(I).type ? -1 : 0 : e.tabIndex = n.zoneTabIndex, e.addEventListener("focus", On);
-    for (let N = 0; N < e.children.length; N++) {
-      const E = e.children[N];
-      be.add(E), E.tabIndex = P ? -1 : n.zoneItemTabIndex, S || E.setAttribute("role", "listitem"), E.removeEventListener("keydown", Je.get(E)), E.removeEventListener("click", Qe.get(E)), d || (E.addEventListener("keydown", i), Je.set(E, i), E.addEventListener("click", a), Qe.set(E, a)), P && n.items[N][O] === F && (f(() => ["focusing on", { i: N, focusedItemId: F }]), X = E, X.tabIndex = n.zoneItemTabIndex, E.focus());
+    r.items = [...d], r.dragDisabled = f, r.dropFromOthersDisabled = x, r.zoneTabIndex = h, r.zoneItemTabIndex = v, r.dropTargetStyle = G, r.dropTargetClasses = k, r.autoAriaDisabled = F, r.type && l !== r.type && Rt(e, r.type), r.type = l, dr(e, l), F || (e.setAttribute("role", "list"), e.setAttribute("aria-describedby", f ? ct.DND_ZONE_DRAG_DISABLED : ct.DND_ZONE_ACTIVE)), w.set(e, r);
+    let j = !1;
+    S ? (j = ve(e) && r.type === de && r.items.some((L) => L[T] === $) && e !== R, j && (R = e, H = e.getAttribute("aria-label") || ""), e.tabIndex = Qt(e)) : e.tabIndex = r.zoneTabIndex, e.addEventListener("focus", St);
+    for (let L = 0; L < e.children.length; L++) {
+      const P = e.children[L];
+      Ge.add(P), P.tabIndex = S ? -1 : r.zoneItemTabIndex, F || P.setAttribute("role", "listitem"), P.removeEventListener("keydown", Xe.get(P)), P.removeEventListener("click", qe.get(P)), f || (P.addEventListener("keydown", a), Xe.set(P, a), P.addEventListener("click", c), qe.set(P, c)), S && ve(e) && r.type === de && r.items[L]?.[T] === $ && (g(() => ["focusing on", { i: L, focusedItemId: $ }]), V = P, V.tabIndex = r.zoneItemTabIndex, P.focus());
     }
+    j && S && hr();
   }
-  c(t);
-  const g = {
-    update: (l) => {
-      f(() => `keyboard dndzone will update newOptions: ${k(l)}`), c(l);
+  p(t);
+  const E = {
+    update: (d) => {
+      g(() => `keyboard dndzone will update newOptions: ${N(d)}`), p(d);
     },
     destroy: () => {
-      f(() => "keyboard dndzone will destroy"), et(e, n.type), v.delete(e), Ge.delete(e);
+      if (!n) {
+        n = !0, g(() => "keyboard dndzone will destroy"), e.removeEventListener("focus", St);
+        for (const d of e.children)
+          d.removeEventListener("keydown", Xe.get(d)), d.removeEventListener("click", qe.get(d));
+        Rt(e, r.type), w.delete(e), at.delete(e);
+      }
     }
   };
-  return Ge.set(e, g), g;
+  return at.set(e, E), E;
 }
-function _n(e, t) {
-  if (In(e))
+function Er(e, t) {
+  if (yr(e))
     return {
       update: () => {
       },
       destroy: () => {
       }
     };
-  tt(t);
-  const n = En(e, t), r = An(e, t);
+  xt(t);
+  const n = qn(e, t), r = Dr(e, t);
   return {
-    update: (i) => {
-      tt(i), n.update(i), r.update(i);
+    update: (o) => {
+      xt(o), n.update(o), r.update(o);
     },
     destroy: () => {
       n.destroy(), r.destroy();
     }
   };
 }
-function In(e) {
-  return !!e.closest(`[${Lt}="true"]`);
+function yr(e) {
+  return !!e.closest(`[${mn}="true"]`);
 }
-function tt(e) {
+function xt(e) {
   const {
     items: t,
     flipDurationMs: n,
     type: r,
-    dragDisabled: i,
-    morphDisabled: o,
+    dragDisabled: o,
+    morphDisabled: i,
     dropFromOthersDisabled: a,
     zoneTabIndex: s,
     zoneItemTabIndex: c,
-    dropTargetStyle: g,
-    dropTargetClasses: l,
-    transformDraggedElement: h,
+    dropTargetStyle: u,
+    dropTargetClasses: p,
+    transformDraggedElement: E,
     autoAriaDisabled: d,
-    centreDraggedOnCursor: u,
-    delayTouchStart: p,
-    dropAnimationDisabled: L,
-    ...H
+    centreDraggedOnCursor: l,
+    useCursorForDetection: f,
+    delayTouchStart: h,
+    dropAnimationDisabled: v,
+    ...x
   } = e;
-  if (Object.keys(H).length > 0 && console.warn("dndzone will ignore unknown options", H), !t)
+  if (Object.keys(x).length > 0 && console.warn("dndzone will ignore unknown options", x), !t)
     throw new Error("no 'items' key provided to dndzone");
-  const B = t.find((S) => !(O in S));
-  if (B)
-    throw new Error(`missing '${O}' property for item ${k(B)}`);
-  if (l && !Array.isArray(l))
-    throw new Error(`dropTargetClasses should be an array but instead it is a ${typeof l}, ${k(l)}`);
-  if (s && !nt(s))
-    throw new Error(`zoneTabIndex should be a number but instead it is a ${typeof s}, ${k(s)}`);
-  if (c && !nt(c))
-    throw new Error(`zoneItemTabIndex should be a number but instead it is a ${typeof c}, ${k(c)}`);
-  if (p !== void 0 && p !== !1) {
-    const S = p === !0, N = typeof p == "number" && isFinite(p) && p >= 0;
-    if (!S && !N)
+  const G = t.find((k) => !(T in k));
+  if (G)
+    throw new Error(`missing '${T}' property for item ${N(G)}`);
+  if (p && !Array.isArray(p))
+    throw new Error(`dropTargetClasses should be an array but instead it is a ${typeof p}, ${N(p)}`);
+  if (s && !Lt(s))
+    throw new Error(`zoneTabIndex should be a number but instead it is a ${typeof s}, ${N(s)}`);
+  if (c && !Lt(c))
+    throw new Error(`zoneItemTabIndex should be a number but instead it is a ${typeof c}, ${N(c)}`);
+  if (h !== void 0 && h !== !1) {
+    const k = h === !0, F = typeof h == "number" && isFinite(h) && h >= 0;
+    if (!k && !F)
       throw new Error(
-        `delayTouchStart should be a boolean (true/false) or a non-negative number but instead it is a ${typeof p}, ${k(
-          p
+        `delayTouchStart should be a boolean (true/false) or a non-negative number but instead it is a ${typeof h}, ${N(
+          h
         )}`
       );
   }
 }
-function nt(e) {
+function Lt(e) {
   return !isNaN(e) && function(t) {
     return (t | 0) === t;
   }(parseFloat(e));
 }
-function Tt(e) {
+function tn(e) {
   let t = e;
   const n = /* @__PURE__ */ new Set();
   return {
     get: () => t,
     set: (r) => {
-      t = r, Array.from(n).forEach((i) => i(t));
+      t = r, Array.from(n).forEach((o) => o(t));
     },
     subscribe: (r) => {
       n.add(r), r(t);
@@ -1021,86 +1314,89 @@ function Tt(e) {
     }
   };
 }
-const $ = Tt(!0), ee = Tt(!1);
-function rt() {
+const B = tn(!0), ue = tn(!1);
+function Nt() {
   return {
-    dragDisabled: ee.get() || $.get(),
+    dragDisabled: ue.get() || B.get(),
     zoneItemTabIndex: -1
   };
 }
-function Ln(e, t) {
-  ee.set(t?.dragDisabled ?? !1);
+function _r(e, t) {
+  ue.set(t?.dragDisabled ?? !1);
   let n = t;
-  const r = _n(e, {
+  const r = Er(e, {
     ...n,
-    ...rt()
+    ...Nt()
   });
-  function i() {
+  function o() {
     r.update({
       ...n,
-      ...rt()
+      ...Nt()
     });
   }
-  $.subscribe(i);
-  function o(s) {
+  B.subscribe(o);
+  function i(s) {
     const {
-      info: { source: c, trigger: g }
+      info: { source: c, trigger: u }
     } = s.detail;
-    c === x.KEYBOARD && g === R.DRAG_STOPPED && $.set(!0);
+    c === M.KEYBOARD && u === C.DRAG_STOPPED && B.set(!0);
   }
   function a(s) {
     const {
       info: { source: c }
     } = s.detail;
-    c === x.POINTER && $.set(!0);
+    c === M.POINTER && B.set(!0);
   }
-  return e.addEventListener("consider", o), e.addEventListener("finalize", a), {
+  return e.addEventListener("consider", i), e.addEventListener("finalize", a), {
     update: (s) => {
-      n = s, ee.set(n?.dragDisabled ?? !1), i();
+      n = s, ue.set(n?.dragDisabled ?? !1), o();
     },
     destroy: () => {
-      e.removeEventListener("consider", o), e.removeEventListener("finalize", a), $.unsubscribe(i);
+      r.destroy(), e.removeEventListener("consider", i), e.removeEventListener("finalize", a), B.unsubscribe(o);
     }
   };
 }
-function Cn(e) {
+function Or(e) {
   e.setAttribute("role", "button");
-  function t(o) {
-    o.preventDefault(), $.set(!1), window.addEventListener("mouseup", r), window.addEventListener("touchend", r);
+  let t;
+  function n(a) {
+    a.preventDefault(), B.set(!1), t = y(e), t.addEventListener("mouseup", o), t.addEventListener("touchend", o), t.addEventListener("pagehide", o);
   }
-  function n(o) {
-    (o.key === "Enter" || o.key === " ") && $.set(!1);
+  function r(a) {
+    qt(a.key) && B.set(!1);
   }
-  function r() {
-    $.set(!0), window.removeEventListener("mouseup", r), window.removeEventListener("touchend", r);
+  function o() {
+    B.set(!0), t.removeEventListener("mouseup", o), t.removeEventListener("touchend", o), t.removeEventListener("pagehide", o);
   }
   const i = () => {
-    const o = ee.get(), a = $.get();
-    o ? (e.tabIndex = -1, e.style.cursor = "") : (e.tabIndex = a ? 0 : -1, e.style.cursor = a ? "grab" : "grabbing");
+    const a = ue.get(), s = B.get();
+    a ? (e.tabIndex = -1, e.style.cursor = "") : (e.tabIndex = s ? 0 : -1, e.style.cursor = s ? "grab" : "grabbing");
   };
-  return ee.subscribe(i), $.subscribe(i), e.addEventListener("mousedown", t), e.addEventListener("touchstart", t), e.addEventListener("keydown", n), {
+  return ue.subscribe(i), B.subscribe(i), e.addEventListener("mousedown", n), e.addEventListener("touchstart", n), e.addEventListener("keydown", r), {
     update: () => {
     },
     destroy: () => {
-      e.removeEventListener("mousedown", t), e.removeEventListener("touchstart", t), e.removeEventListener("keydown", n), ee.unsubscribe(i), $.unsubscribe(i);
+      e.removeEventListener("mousedown", n), e.removeEventListener("touchstart", n), e.removeEventListener("keydown", r), ue.unsubscribe(i), B.unsubscribe(i);
     }
   };
 }
 export {
-  Mt as DRAGGED_ELEMENT_ID,
-  q as FEATURE_FLAG_NAMES,
-  Me as SHADOW_BACKUP_ID_PROPERTY_NAME,
-  le as SHADOW_ITEM_MARKER_PROPERTY_NAME,
-  Ct as SHADOW_PLACEHOLDER_ITEM_ID,
-  x as SOURCES,
-  R as TRIGGERS,
-  Q as alertToScreenReader,
-  _n as dndzone,
-  Cn as dragHandle,
-  Ln as dragHandleZone,
-  xn as getOriginallySuppliedItemId,
-  Rn as overrideItemIdKeyNameBeforeInitialisingDndZones,
-  Sn as setDebugMode,
-  Nn as setFeatureFlag
+  En as DRAGGED_ELEMENT_ID,
+  re as FEATURE_FLAG_NAMES,
+  Qe as SHADOW_BACKUP_ID_PROPERTY_NAME,
+  Ie as SHADOW_ITEM_MARKER_PROPERTY_NAME,
+  Dn as SHADOW_PLACEHOLDER_ITEM_ID,
+  M as SOURCES,
+  C as TRIGGERS,
+  ir as alertToScreenReader,
+  Er as dndzone,
+  Or as dragHandle,
+  _r as dragHandleZone,
+  Tr as getOriginallySuppliedItemId,
+  br as overrideItemIdKeyNameBeforeInitialisingDndZones,
+  Ir as setAriaStrings,
+  vr as setDebugMode,
+  wr as setFeatureFlag,
+  Ar as setKeyboardDragTrigger
 };
 //# sourceMappingURL=index.mjs.map
