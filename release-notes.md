@@ -1,5 +1,90 @@
 ## Svelte Dnd Action - Release Notes
 
+### [0.9.81](https://github.com/isaacHagoel/svelte-dnd-action/pull/711)
+
+Bugfix: create the screen-reader instructions for keyboard dragging when a dndzone is first mounted while its document is in the `interactive` state (for example while images are still loading, or in Firefox after `document.write()` + `close()` in an iframe or popup). Previously `aria-describedby` could point at instructions that did not exist.
+
+### [0.9.80](https://github.com/isaacHagoel/svelte-dnd-action/pull/709)
+
+Feature: support dndzones in same-origin iframes and other windows, including pointer and keyboard interaction, document-local screen-reader instructions and announcements, scrolling, and cleanup when the window closes. Thanks to [@chhoumann](https://github.com/chhoumann) for [#708](https://github.com/isaacHagoel/svelte-dnd-action/pull/708).
+
+-   Use the zone's own window for events, timers, animation frames and computed styles, so drags continue when the loading window is hidden.
+-   Both pointer and keyboard transfers stay within the document they started in. Lists inside an iframe or popup work normally, but neither input transfers items between documents.
+-   Custom screen-reader announcements accept an optional document: `alertToScreenReader(text, zone.ownerDocument)`.
+-   Enforce keyboard drop restrictions even when a disabled or other-type destination is focused by a click or application code.
+-   Restrict keyboard reordering to the grabbed item, leaving arrow keys in nested controls and unrelated items untouched.
+-   Exclude lists nested inside the grabbed item from destination styling and move-between-lists announcements.
+-   Keep mid-pointer-drag styles and classes limited to eligible destinations, including empty lists, removing the previously applied styling when options change.
+
+### [0.9.79](https://github.com/isaacHagoel/svelte-dnd-action/pull/707)
+
+Bugfix: keep drop-position detection accurate while list items are moving with Svelte's `animate:flip`, preventing the shadow element from becoming stuck at a previously visited position. Fixes [#706](https://github.com/isaacHagoel/svelte-dnd-action/issues/706).
+
+### [0.9.78](https://github.com/isaacHagoel/svelte-dnd-action/pull/702)
+
+Feature: add global `setKeyboardDragTrigger` configuration for choosing whether _Space_, _Enter_ or either key starts and stops keyboard dragging.
+
+-   Leave the unselected key completely untouched so applications can use it for actions such as opening or editing the focused item.
+-   Apply the setting consistently to every dndzone and drag handle, including changes made after zones have rendered.
+-   Keep the built-in screen-reader instruction synchronized and support trigger-aware translated instructions.
+
+### [0.9.77](https://github.com/isaacHagoel/svelte-dnd-action/pull/698)
+
+Feature: add `setAriaStrings` for localizing the built-in screen-reader instructions and keyboard-drag announcements.
+
+-   Override any subset of messages with formatter functions that receive item, zone, position and count context.
+-   Update the document-wide locale at runtime while keeping English defaults for omitted messages.
+-   Preserve the library's existing ARIA roles and behavior without enabling `autoAriaDisabled`.
+
+### [0.9.76](https://github.com/isaacHagoel/svelte-dnd-action/pull/695)
+
+Bugfix: include the originating drop-zone label in keyboard drag announcements so screen-reader users hear the list name from drag start and while reordering within the list.
+
+### [0.9.75](https://github.com/isaacHagoel/svelte-dnd-action/pull/694)
+
+Bugfix: keep an active keyboard drag synchronized when a consumer re-render moves or removes the grabbed item.
+
+-   Follow an item moved between same-type zones without losing focus or cross-zone keyboard navigation.
+-   End the drag safely if the item disappears instead of moving an unrelated item from a stale origin.
+-   Keep zones of other types isolated even when they use the same item id.
+
+### [0.9.74](https://github.com/isaacHagoel/svelte-dnd-action/pull/691)
+
+Bugfix: prevent nested `dragHandleZone` teardown during an active drag from broadcasting a stale update that can hide a real item as the shadow element.
+
+### [0.9.73](https://github.com/isaacHagoel/svelte-dnd-action/pull/690)
+
+Bugfix: preserve the cursor's relative grab point when a dragged element morphs again before its previous size transition completes. Size and position transitions are also synchronized when the first morph happens before delayed transition setup.
+
+### [0.9.72](https://github.com/isaacHagoel/svelte-dnd-action/pull/689)
+
+Bugfixes: harden drag lifecycle cleanup against timing-sensitive updates and teardown.
+
+-   Keep pointer observation tied to the exact zones being watched, including when zone types change during an animated drop.
+-   Cancel pending pointer and delayed-touch gestures when their owning zone is destroyed, and serialize simultaneous touch starts.
+-   Prevent stale animation frames from reattaching zones after drop cleanup has destroyed them.
+-   Make keyboard drop handling safe when event handlers synchronously destroy the focused zone.
+-   Destroy the wrapped dndzone when a `dragHandleZone` action is destroyed.
+
+### [0.9.71](https://github.com/isaacHagoel/svelte-dnd-action/pull/688)
+
+Bugfix: prevent the original-element animation-frame loop from restarting pointer observation while a drop is finalizing, avoiding an uncaught `getBoundingClientRect` error on fast animated drops. Adds defensive observer cleanup for the same race. Fixes [#687](https://github.com/isaacHagoel/svelte-dnd-action/issues/687).
+
+### [0.9.70](https://github.com/isaacHagoel/svelte-dnd-action/pull/685)
+
+Bugfix: stop the `keepOriginalElementInDom` animation-frame loop after a drag is finalized, preventing a delayed crash when the original element leaves the DOM.
+
+### [0.9.69](https://github.com/isaacHagoel/svelte-dnd-action/pull/679)
+
+Feature: Added `useCursorForDetection` option.
+
+-   Uses cursor position instead of dragged element's center for drop zone detection.
+-   Improves accuracy when dragging large elements over small drop targets.
+
+### [0.9.68](https://github.com/isaacHagoel/svelte-dnd-action/pull/650)
+
+Bugfix - dragHandleZones are now testable within playwright
+
 ### [0.9.67](https://github.com/isaacHagoel/svelte-dnd-action/pull/675)
 
 Bugfix - very tall elements/zones detection logic fix.

@@ -1,7 +1,7 @@
 {
     "name": "svelte-dnd-action",
     "description": "*An awesome drag and drop library for Svelte 3 and 4 (not using the browser's built-in dnd, thanks god): Rich animations, nested containers, touch support and more *",
-    "version": "0.9.67-aholland-1",
+    "version": "0.9.81-aholland-1",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/isaacHagoel/svelte-dnd-action.git"
@@ -46,16 +46,16 @@
         "@playwright/test": "^1.56.1",
         "@sveltejs/vite-plugin-svelte": "^6.2.1",
         "babel-jest": "^30.2.0",
-        "cypress": "^15.7.0",
+        "cypress": "^15.18.1",
         "eslint": "^9.39.1",
         "husky": "^9.1.7",
         "lint-staged": "^16.2.7",
         "prettier": "^3.6.2",
-        "svelte": "5.43.7",
+        "svelte": "^5.60.2",
         "vite": "^7.2.4"
     },
     "peerDependencies": {
-        "svelte": "5.43.7"
+        "svelte": ">=3.23.0 || ^5.0.0-next.0"
     },
     "keywords": [
         "svelte",

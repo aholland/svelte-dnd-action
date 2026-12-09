@@ -33,8 +33,8 @@ import {
     DRAGGED_LEFT_TYPES,
     DRAGGED_OVER_INDEX_EVENT_NAME
 } from "./helpers/dispatcher";
-import {areArraysShallowEqualSameOrder, areObjectsShallowEqual, toString} from "./helpers/util";
-import {getBoundingRectNoTransforms} from "./helpers/intersection";
+import {areArraysShallowEqualSameOrder, areObjectsShallowEqual, clearTimeoutIn, getWindowOf, setTimeoutIn, toString} from "./helpers/util";
+import {getBoundingRectNoTransforms, findCenterOfElement} from "./helpers/intersection";
 import {resetIndexesCache} from "./helpers/listUtil";
 
 const DEFAULT_DROP_ZONE_TYPE = "--any--";
@@ -65,6 +65,14 @@ let scheduledForRemovalAfterDrop = [];
 let multiScroller;
 let touchDragHoldTimer;
 let touchHoldElapsed = false;
+let useCursorForDetectionActive = false;
+let pendingDragOwner;
+let watchedDropZones = new Set();
+// The window of the drag in progress: the dragged item's own window, which is not the one that
+// loaded this module when the zone lives in a same-origin iframe or a popup.
+let dragWindow;
+// While the drop animation runs: its timeout and the function that finalizes the drop
+let dropFinalization;
 
 // a map from type to a set of drop-zones
 const typeToDropZones = new Map();
@@ -85,40 +93,56 @@ function registerDropZone(dropZoneEl, type) {
     }
 }
 function unregisterDropZone(dropZoneEl, type) {
-    typeToDropZones.get(type).delete(dropZoneEl);
+    const dropZones = typeToDropZones.get(type);
+    if (!dropZones || !dropZones.delete(dropZoneEl)) return;
     decrementActiveDropZoneCount();
-    if (typeToDropZones.get(type).size === 0) {
+    if (dropZones.size === 0) {
         typeToDropZones.delete(type);
     }
+}
+// The pointer is only tracked in the drag's window and each window has its own coordinates, so zones in other windows
+// are not candidates, and neither are zones whose window is gone
+function getDropZonesInDragWindow(type) {
+    return Array.from(typeToDropZones.get(type) || []).filter(dz => dz.ownerDocument.defaultView === dragWindow);
 }
 
 /* functions to manage observing the dragged element and trigger custom drag-events */
 function watchDraggedElement() {
     printDebug(() => "watching dragged element");
-    const dropZones = typeToDropZones.get(draggedElType);
+    const dropZones = getDropZonesInDragWindow(draggedElType);
+    if (dropZones.length === 0) return;
+    if (watchedDropZones.size > 0) unWatchDraggedElement();
+    watchedDropZones = new Set(dropZones);
 
-    for (const dz of dropZones) {
+    for (const dz of watchedDropZones) {
         dz.addEventListener(DRAGGED_ENTERED_EVENT_NAME, handleDraggedEntered);
         dz.addEventListener(DRAGGED_LEFT_EVENT_NAME, handleDraggedLeft);
         dz.addEventListener(DRAGGED_OVER_INDEX_EVENT_NAME, handleDraggedIsOverIndex);
     }
-    window.addEventListener(DRAGGED_LEFT_DOCUMENT_EVENT_NAME, handleDrop);
+    dragWindow.addEventListener(DRAGGED_LEFT_DOCUMENT_EVENT_NAME, handleDrop);
 
     // it is important that we don't have an interval that is faster than the flip duration because it can cause elements to jump bach and forth
-    const setIntervalMs = Math.max(...Array.from(dropZones.keys()).map(dz => dzToConfig.get(dz).dropAnimationDurationMs));
+    const setIntervalMs = Math.max(...Array.from(watchedDropZones).map(dz => dzToConfig.get(dz).dropAnimationDurationMs));
     const observationIntervalMs = setIntervalMs === 0 ? DISABLED_OBSERVATION_INTERVAL_MS : Math.max(setIntervalMs, MIN_OBSERVATION_INTERVAL_MS); // if setIntervalMs is 0 it goes to 20, otherwise it is max between it and min observation.
-    multiScroller = createMultiScroller(dropZones, () => currentMousePosition);
-    observe(draggedEl, dropZones, observationIntervalMs * 1.07, multiScroller);
+    multiScroller = createMultiScroller(watchedDropZones, () => currentMousePosition);
+    // Returns reference point in document coordinates - either cursor position or element center
+    const getReferencePoint = useCursorForDetectionActive
+        ? () => ({
+              x: currentMousePosition.x + dragWindow.scrollX,
+              y: currentMousePosition.y + dragWindow.scrollY
+          })
+        : () => findCenterOfElement(draggedEl);
+    observe(draggedEl, watchedDropZones, observationIntervalMs * 1.07, multiScroller, getReferencePoint);
 }
 function unWatchDraggedElement() {
     printDebug(() => "unwatching dragged element");
-    const dropZones = typeToDropZones.get(draggedElType);
-    for (const dz of dropZones) {
+    for (const dz of watchedDropZones) {
         dz.removeEventListener(DRAGGED_ENTERED_EVENT_NAME, handleDraggedEntered);
         dz.removeEventListener(DRAGGED_LEFT_EVENT_NAME, handleDraggedLeft);
         dz.removeEventListener(DRAGGED_OVER_INDEX_EVENT_NAME, handleDraggedIsOverIndex);
     }
-    window.removeEventListener(DRAGGED_LEFT_DOCUMENT_EVENT_NAME, handleDrop);
+    watchedDropZones = new Set();
+    dragWindow.removeEventListener(DRAGGED_LEFT_DOCUMENT_EVENT_NAME, handleDrop);
     // ensuring multiScroller is not already destroyed before destroying
     if (multiScroller) {
         multiScroller.destroy();
@@ -160,6 +184,8 @@ function handleDraggedEntered(e) {
             id: draggedElData[ITEM_ID_KEY],
             source: SOURCES.POINTER
         });
+        // the handler can end the drag, for example by removing its window
+        if (!isWorkingOnPreviousDrag) return;
     }
     const {index: shadowElIdx} = e.detail.indexObj;
     shadowElDropZone = e.currentTarget;
@@ -199,6 +225,8 @@ function handleDraggedLeft(e) {
             id: draggedElData[ITEM_ID_KEY],
             source: SOURCES.POINTER
         });
+        // the handler can end the drag, for example by removing its window
+        if (!isWorkingOnPreviousDrag) return;
     }
     // for the origin dz, when the dragged is outside of any, this will be fired in addition to the previous. this is for simplicity
     dispatchConsiderEvent(e.currentTarget, items, {
@@ -239,10 +267,10 @@ function handleDrop() {
     printDebug(() => "dropped");
     finalizingPreviousDrag = true;
     // cleanup
-    window.removeEventListener("mousemove", handleMouseMove);
-    window.removeEventListener("touchmove", handleMouseMove);
-    window.removeEventListener("mouseup", handleDrop);
-    window.removeEventListener("touchend", handleDrop);
+    dragWindow.removeEventListener("mousemove", handleMouseMove);
+    dragWindow.removeEventListener("touchmove", handleMouseMove);
+    dragWindow.removeEventListener("mouseup", handleDrop);
+    dragWindow.removeEventListener("touchend", handleDrop);
     unWatchDraggedElement();
     moveDraggedElementToWasDroppedState(draggedEl);
 
@@ -253,7 +281,7 @@ function handleDrop() {
     printDebug(() => ["dropped in dz", shadowElDropZone]);
     let {items, type} = dzToConfig.get(shadowElDropZone);
     styleInactiveDropZones(
-        typeToDropZones.get(type),
+        getDropZonesInDragWindow(type),
         dz => dzToConfig.get(dz).dropTargetStyle,
         dz => dzToConfig.get(dz).dropTargetClasses
     );
@@ -265,14 +293,11 @@ function handleDrop() {
         }
     }
 
-    items = items.map(item => {
-        if (item[SHADOW_ITEM_MARKER_PROPERTY_NAME]) {
-            // Restore the original data when finalizing
-            return draggedElData;
-        }
-        return item;
-    });
+    items = items.map(item => (item[SHADOW_ITEM_MARKER_PROPERTY_NAME] ? draggedElData : item));
     function finalizeWithinZone() {
+        // The original-element rAF loop may have re-armed observation during the settle animation.
+        // Cancel again before dispatching events that can update or destroy drop zones.
+        unWatchDraggedElement();
         unlockOriginDzMinDimensions();
         dispatchFinalizeEvent(shadowElDropZone, items, {
             trigger: isDraggedOutsideOfAnyDz ? TRIGGERS.DROPPED_OUTSIDE_OF_ANY : TRIGGERS.DROPPED_INTO_ZONE,
@@ -313,14 +338,35 @@ function animateDraggedToFinalPosition(shadowElIdx, callback) {
     const transition = `transform ${dropAnimationDurationMs}ms ease`;
     draggedEl.style.transition = draggedEl.style.transition ? draggedEl.style.transition + "," + transition : transition;
     draggedEl.style.transform = `translate3d(${newTransform.x}px, ${newTransform.y}px, 0)`;
-    window.setTimeout(callback, dropAnimationDurationMs);
+    dropFinalization = {timeout: setTimeoutIn(dragWindow, finishDropAnimation, dropAnimationDurationMs), finalize: callback};
+}
+function finishDropAnimation() {
+    const {finalize} = dropFinalization;
+    // cleared first, because a finalize handler can remove the drag's window
+    dropFinalization = undefined;
+    finalize();
+}
+
+// The drag's window is going away: it was closed or navigated, or its iframe was removed. Its events, timers and animation
+// frames stop, so finish the drag now, without the drop animation, and let the other windows start new drags.
+function handleDragWindowHidden() {
+    printDebug(() => "the drag's window is going away");
+    if (!finalizingPreviousDrag) {
+        handleDrop();
+    }
+    if (dropFinalization) {
+        clearTimeoutIn(dropFinalization.timeout);
+        finishDropAnimation();
+    }
 }
 
 function scheduleDZForRemovalAfterDrop(dz, destroy) {
-    scheduledForRemovalAfterDrop.push({dz, destroy});
-    window.requestAnimationFrame(() => {
+    const scheduledRemoval = {dz, destroy};
+    scheduledForRemovalAfterDrop.push(scheduledRemoval);
+    getWindowOf(dz).requestAnimationFrame(() => {
+        if (!scheduledForRemovalAfterDrop.includes(scheduledRemoval)) return;
         hideElement(dz);
-        document.body.appendChild(dz);
+        dz.ownerDocument.body.appendChild(dz);
     });
 }
 /* cleanup */
@@ -347,11 +393,13 @@ function cleanupPostDrop() {
     finalizingPreviousDrag = false;
     unlockOriginDzMinDimensions = undefined;
     isDraggedOutsideOfAnyDz = false;
-    if (touchDragHoldTimer) {
-        clearTimeout(touchDragHoldTimer);
-    }
+    dragWindow.removeEventListener("pagehide", handleDragWindowHidden);
+    dragWindow = undefined;
+    clearTimeoutIn(touchDragHoldTimer);
     touchDragHoldTimer = undefined;
     touchHoldElapsed = false;
+    useCursorForDetectionActive = false;
+    pendingDragOwner = undefined;
     if (scheduledForRemovalAfterDrop.length) {
         printDebug(() => ["will destroy zones that were removed during drag", scheduledForRemovalAfterDrop]);
         scheduledForRemovalAfterDrop.forEach(({dz, destroy}) => {
@@ -364,6 +412,7 @@ function cleanupPostDrop() {
 
 export function dndzone(node, options) {
     let initialized = false;
+    let destroyed = false;
     const config = {
         items: undefined,
         type: undefined,
@@ -375,6 +424,7 @@ export function dndzone(node, options) {
         dropTargetClasses: [],
         transformDraggedElement: () => {},
         centreDraggedOnCursor: false,
+        useCursorForDetection: false,
         dropAnimationDisabled: false,
         delayTouchStartMs: 0
     };
@@ -382,31 +432,40 @@ export function dndzone(node, options) {
     let elToIdx = new Map();
 
     function addMaybeListeners() {
-        window.addEventListener("mousemove", handleMouseMoveMaybeDragStart, {passive: false});
-        window.addEventListener("touchmove", handleMouseMoveMaybeDragStart, {passive: false, capture: false});
-        window.addEventListener("mouseup", handleFalseAlarm, {passive: false});
-        window.addEventListener("touchend", handleFalseAlarm, {passive: false});
+        dragWindow.addEventListener("mousemove", handleMouseMoveMaybeDragStart, {passive: false});
+        dragWindow.addEventListener("touchmove", handleMouseMoveMaybeDragStart, {passive: false, capture: false});
+        dragWindow.addEventListener("mouseup", handleFalseAlarm, {passive: false});
+        dragWindow.addEventListener("touchend", handleFalseAlarm, {passive: false});
+        dragWindow.addEventListener("pagehide", cancelPendingDrag);
     }
     function removeMaybeListeners() {
-        window.removeEventListener("mousemove", handleMouseMoveMaybeDragStart);
-        window.removeEventListener("touchmove", handleMouseMoveMaybeDragStart);
-        window.removeEventListener("mouseup", handleFalseAlarm);
-        window.removeEventListener("touchend", handleFalseAlarm);
+        dragWindow.removeEventListener("mousemove", handleMouseMoveMaybeDragStart);
+        dragWindow.removeEventListener("touchmove", handleMouseMoveMaybeDragStart);
+        dragWindow.removeEventListener("mouseup", handleFalseAlarm);
+        dragWindow.removeEventListener("touchend", handleFalseAlarm);
+        dragWindow.removeEventListener("pagehide", cancelPendingDrag);
         if (touchDragHoldTimer) {
-            clearTimeout(touchDragHoldTimer);
+            clearTimeoutIn(touchDragHoldTimer);
             touchDragHoldTimer = undefined;
             touchHoldElapsed = false;
         }
     }
-    function handleFalseAlarm(e) {
+    function cancelPendingDrag() {
+        if (pendingDragOwner !== node) return;
         removeMaybeListeners();
+        dragWindow = undefined;
+        pendingDragOwner = undefined;
         originalDragTarget = undefined;
         dragStartMousePosition = undefined;
         currentMousePosition = undefined;
+    }
+    function handleFalseAlarm(e) {
+        if (pendingDragOwner !== node) return;
+        cancelPendingDrag();
 
         // dragging initiated by touch events prevents onclick from initially firing
         if (e.type === "touchend") {
-            const clickEvent = new Event("click", {
+            const clickEvent = new (getWindowOf(e.target).Event)("click", {
                 bubbles: true,
                 cancelable: true
             });
@@ -416,6 +475,7 @@ export function dndzone(node, options) {
     }
 
     function handleMouseMoveMaybeDragStart(e) {
+        if (destroyed || pendingDragOwner !== node) return;
         const isTouch = !!e.touches;
         const c = isTouch ? e.touches[0] : e;
         // If touch drag delay is configured and not elapsed yet, allow scrolling until either
@@ -428,10 +488,8 @@ export function dndzone(node, options) {
                 Math.abs(currentMousePosition.y - dragStartMousePosition.y) >= MIN_MOVEMENT_BEFORE_DRAG_START_PX
             ) {
                 // User started scrolling, cancel drag attempt.
-                if (touchDragHoldTimer) {
-                    clearTimeout(touchDragHoldTimer);
-                    touchDragHoldTimer = undefined;
-                }
+                clearTimeoutIn(touchDragHoldTimer);
+                touchDragHoldTimer = undefined;
                 handleFalseAlarm(e);
             }
             return; // Do not preventDefault so scrolling works.
@@ -445,7 +503,6 @@ export function dndzone(node, options) {
             Math.abs(currentMousePosition.x - dragStartMousePosition.x) >= MIN_MOVEMENT_BEFORE_DRAG_START_PX ||
             Math.abs(currentMousePosition.y - dragStartMousePosition.y) >= MIN_MOVEMENT_BEFORE_DRAG_START_PX
         ) {
-            removeMaybeListeners();
             handleDragStart();
         }
     }
@@ -460,8 +517,8 @@ export function dndzone(node, options) {
             printDebug(() => `ignoring none left click button: ${e.button}`);
             return;
         }
-        if (isWorkingOnPreviousDrag) {
-            printDebug(() => "cannot start a new drag before finalizing previous one");
+        if (destroyed || isWorkingOnPreviousDrag || pendingDragOwner) {
+            printDebug(() => "cannot start a new drag before finalizing the current drag or pending gesture");
             return;
         }
         const isTouchStart = !!e.touches;
@@ -471,27 +528,39 @@ export function dndzone(node, options) {
             e.preventDefault();
         }
         e.stopPropagation();
+        pendingDragOwner = node;
 
         const c = isTouchStart ? e.touches[0] : e;
         dragStartMousePosition = {x: c.clientX, y: c.clientY};
         currentMousePosition = {...dragStartMousePosition};
         originalDragTarget = e.currentTarget;
+        dragWindow = getWindowOf(originalDragTarget);
 
         if (useDelay) {
+            const pendingTarget = originalDragTarget;
             touchHoldElapsed = false;
-            touchDragHoldTimer = window.setTimeout(() => {
-                // If the finger is still down and no false-alarm happened
-                if (!originalDragTarget) return;
-                touchHoldElapsed = true;
-                removeMaybeListeners();
-                handleDragStart();
-            }, config.delayTouchStartMs);
+            touchDragHoldTimer = setTimeoutIn(
+                dragWindow,
+                () => {
+                    // If this action still owns the same pending gesture, transition it to a drag.
+                    if (destroyed || pendingDragOwner !== node || originalDragTarget !== pendingTarget) return;
+                    touchHoldElapsed = true;
+                    handleDragStart();
+                },
+                config.delayTouchStartMs
+            );
         }
 
         addMaybeListeners();
     }
 
     function handleDragStart() {
+        if (destroyed || pendingDragOwner !== node || isWorkingOnPreviousDrag || !originalDragTarget?.parentElement) {
+            cancelPendingDrag();
+            return;
+        }
+        removeMaybeListeners();
+        pendingDragOwner = undefined;
         printDebug(() => [`drag start config: ${toString(config)}`, originalDragTarget]);
         isWorkingOnPreviousDrag = true;
 
@@ -506,37 +575,40 @@ export function dndzone(node, options) {
         /** @type {ShadowRoot | HTMLDocument | Element } */
         const rootNode = originDropZone.closest("dialog") || originDropZone.closest("[popover]") || originDropZone.getRootNode();
         const originDropZoneRoot = rootNode.body || rootNode;
-        const {items: originalItems, type, centreDraggedOnCursor} = config;
+        const {items: originalItems, type, centreDraggedOnCursor, useCursorForDetection} = config;
         const items = [...originalItems];
         draggedElData = items[currentIdx];
         draggedElType = type;
         shadowElData = createShadowElData(draggedElData);
+        useCursorForDetectionActive = useCursorForDetection;
 
         // creating the draggable element
         draggedEl = createDraggedElementFrom(originalDragTarget, centreDraggedOnCursor && currentMousePosition);
         originDropZoneRoot.appendChild(draggedEl);
         // We will keep the original dom node in the dom because touch events keep firing on it, we want to re-add it after the framework removes it
         function keepOriginalElementInDom() {
-            if (!originalDragTarget) {
-                printDebug(() => "originalDragTarget became undefined, aborting keepOriginalElementInDom");
-                return;
-            }
+            // Once the drop starts finalizing, handleDrop has stopped observation and this loop
+            // must not re-arm it during the settle animation. After cleanup, draggedEl is cleared
+            // as an additional guard against the original element leaving the DOM much later.
+            if (!draggedEl || finalizingPreviousDrag) return;
             if (!originalDragTarget.parentElement) {
                 originalDragTarget.setAttribute(ORIGINAL_DRAGGED_ITEM_MARKER_ATTRIBUTE, true);
                 originDropZoneRoot.appendChild(originalDragTarget);
                 // have to watch before we hide, otherwise Svelte 5 $state gets confused
                 watchDraggedElement();
+                // a consider handler during the first observation can end the drag, for example by removing its window
+                if (!draggedEl) return;
                 hideElement(originalDragTarget);
                 // to prevent the outline from disappearing
                 draggedEl.focus();
             } else {
-                window.requestAnimationFrame(keepOriginalElementInDom);
+                dragWindow.requestAnimationFrame(keepOriginalElementInDom);
             }
         }
-        window.requestAnimationFrame(keepOriginalElementInDom);
+        dragWindow.requestAnimationFrame(keepOriginalElementInDom);
 
         styleActiveDropZones(
-            Array.from(typeToDropZones.get(config.type)).filter(dz => dz === originDropZone || !dzToConfig.get(dz).dropFromOthersDisabled),
+            getDropZonesInDragWindow(config.type).filter(dz => dz === originDropZone || !dzToConfig.get(dz).dropFromOthersDisabled),
             dz => dzToConfig.get(dz).dropTargetStyle,
             dz => dzToConfig.get(dz).dropTargetClasses
         );
@@ -545,13 +617,15 @@ export function dndzone(node, options) {
         items.splice(currentIdx, 1, shadowElData);
         unlockOriginDzMinDimensions = preventShrinking(originDropZone);
 
-        dispatchConsiderEvent(originDropZone, items, {trigger: TRIGGERS.DRAG_STARTED, id: draggedElData[ITEM_ID_KEY], source: SOURCES.POINTER});
+        // handing over to global handlers - starting to watch the element. This happens before the consider event because
+        // its handler can remove the drag's window, which ends the drag.
+        dragWindow.addEventListener("mousemove", handleMouseMove, {passive: false});
+        dragWindow.addEventListener("touchmove", handleMouseMove, {passive: false, capture: false});
+        dragWindow.addEventListener("mouseup", handleDrop, {passive: false});
+        dragWindow.addEventListener("touchend", handleDrop, {passive: false});
+        dragWindow.addEventListener("pagehide", handleDragWindowHidden);
 
-        // handing over to global handlers - starting to watch the element
-        window.addEventListener("mousemove", handleMouseMove, {passive: false});
-        window.addEventListener("touchmove", handleMouseMove, {passive: false, capture: false});
-        window.addEventListener("mouseup", handleDrop, {passive: false});
-        window.addEventListener("touchend", handleDrop, {passive: false});
+        dispatchConsiderEvent(originDropZone, items, {trigger: TRIGGERS.DRAG_STARTED, id: draggedElData[ITEM_ID_KEY], source: SOURCES.POINTER});
     }
 
     function configure({
@@ -565,9 +639,13 @@ export function dndzone(node, options) {
         dropTargetClasses = [],
         transformDraggedElement = () => {},
         centreDraggedOnCursor = false,
+        useCursorForDetection = false,
         dropAnimationDisabled = false,
         delayTouchStart: delayTouchStartOpt = false
     }) {
+        const isInDragWindow = isWorkingOnPreviousDrag && node.ownerDocument.defaultView === dragWindow;
+        const wasDropTarget = node === originDropZone || (config.type === draggedElType && !config.dropFromOthersDisabled);
+        const isDropTarget = node === originDropZone || (newType === draggedElType && !dropFromOthersDisabled);
         config.dropAnimationDurationMs = dropAnimationDurationMs;
 
         let effectiveDelayMs = 0;
@@ -587,49 +665,36 @@ export function dndzone(node, options) {
         config.morphDisabled = morphDisabled;
         config.transformDraggedElement = transformDraggedElement;
         config.centreDraggedOnCursor = centreDraggedOnCursor;
+        config.useCursorForDetection = useCursorForDetection;
         config.dropAnimationDisabled = dropAnimationDisabled;
 
-        // realtime update for dropTargetStyle
+        // Realtime styling follows the same eligibility as drag start. Remove the previously applied styles and
+        // classes before storing the new options, including when disabling incoming drops and changing styles together.
         if (
             initialized &&
-            isWorkingOnPreviousDrag &&
+            isInDragWindow &&
             !finalizingPreviousDrag &&
-            (!areObjectsShallowEqual(dropTargetStyle, config.dropTargetStyle) ||
+            (wasDropTarget !== isDropTarget ||
+                !areObjectsShallowEqual(dropTargetStyle, config.dropTargetStyle) ||
                 !areArraysShallowEqualSameOrder(dropTargetClasses, config.dropTargetClasses))
         ) {
-            styleInactiveDropZones(
-                [node],
-                () => config.dropTargetStyle,
-                () => dropTargetClasses
-            );
-            styleActiveDropZones(
-                [node],
-                () => dropTargetStyle,
-                () => dropTargetClasses
-            );
-        }
-        config.dropTargetStyle = dropTargetStyle;
-        config.dropTargetClasses = [...dropTargetClasses];
-
-        // realtime update for dropFromOthersDisabled
-        function getConfigProp(dz, propName) {
-            return dzToConfig.get(dz) ? dzToConfig.get(dz)[propName] : config[propName];
-        }
-        if (initialized && isWorkingOnPreviousDrag && config.dropFromOthersDisabled !== dropFromOthersDisabled) {
-            if (dropFromOthersDisabled) {
+            if (wasDropTarget) {
                 styleInactiveDropZones(
                     [node],
-                    dz => getConfigProp(dz, "dropTargetStyle"),
-                    dz => getConfigProp(dz, "dropTargetClasses")
+                    () => config.dropTargetStyle,
+                    () => config.dropTargetClasses
                 );
-            } else {
+            }
+            if (isDropTarget) {
                 styleActiveDropZones(
                     [node],
-                    dz => getConfigProp(dz, "dropTargetStyle"),
-                    dz => getConfigProp(dz, "dropTargetClasses")
+                    () => dropTargetStyle,
+                    () => dropTargetClasses
                 );
             }
         }
+        config.dropTargetStyle = dropTargetStyle;
+        config.dropTargetClasses = [...dropTargetClasses];
         config.dropFromOthersDisabled = dropFromOthersDisabled;
 
         dzToConfig.set(node, config);
@@ -655,11 +720,9 @@ export function dndzone(node, options) {
             }
             // updating the idx
             elToIdx.set(draggableEl, idx);
-
-            if (!initialized) {
-                initialized = true;
-            }
         }
+        // Empty zones are initialized too: they can receive active-target styling before they have any children.
+        initialized = true;
     }
     configure(options);
 
@@ -669,9 +732,18 @@ export function dndzone(node, options) {
             configure(newOptions);
         },
         destroy: () => {
+            if (destroyed) return;
+            destroyed = true;
+            cancelPendingDrag();
+            for (const draggableEl of node.children) {
+                draggableEl.removeEventListener("mousedown", elToMouseDownListener.get(draggableEl));
+                draggableEl.removeEventListener("touchstart", elToMouseDownListener.get(draggableEl));
+            }
             function destroyDz() {
                 printDebug(() => "pointer dndzone will destroy");
-                unregisterDropZone(node, dzToConfig.get(node).type);
+                const registeredConfig = dzToConfig.get(node);
+                if (!registeredConfig) return;
+                unregisterDropZone(node, registeredConfig.type);
                 dzToConfig.delete(node);
             }
             if (isWorkingOnPreviousDrag && !node.closest(`[${ORIGINAL_DRAGGED_ITEM_MARKER_ATTRIBUTE}]`)) {
