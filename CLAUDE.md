@@ -104,13 +104,13 @@ The `peerDependencies` field in package.json carries upstream's own range:
 From 24 Nov 2025 to 9 Dec 2026 it was pinned to exactly `5.43.7`, because drag and drop misbehaved in MVP1 on later Svelte versions. That problem was never reproduced here (upstream issue #677, closed without a reproduction), and the pin made consuming projects install a second, old Svelte. The fork is tested on Svelte 5.60.2.
 
 **Consuming in Projects:**
-Reference in package.json as: `"svelte-dnd-action": "github:aholland/svelte-dnd-action#v0.9.81-aholland-1"`
+Reference in package.json as: `"svelte-dnd-action": "github:aholland/svelte-dnd-action#v0.9.81-aholland-2"`
 
 To try a change before tagging, point the consuming project at this folder with a `file:` dependency.
 
 ## What the Fork Adds to Upstream
 
-As of 0.9.81-aholland-1 (9 Dec 2026). Upstream has none of these:
+As of 0.9.81-aholland-2 (10 Dec 2026). Upstream has none of these:
 
 - **`getOriginallySuppliedItemId(item)` and `SHADOW_BACKUP_ID_PROPERTY_NAME`.** In the fork the shadow item keeps the placeholder id (`SHADOW_PLACEHOLDER_ITEM_ID`) for the whole drag, and its real id is kept in `dndShadowBackupId`. Upstream gives the shadow its real id back just after the drag starts. Consumers that sort or look up by id mid-drag (AuditTool's plan board, MVP1's kanban) use `getOriginallySuppliedItemId`.
 - **Generic id typings** (`TId`), so ids can be numbers.
