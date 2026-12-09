@@ -14,6 +14,8 @@ pnpm build      # Lint and build the library (creates dist/)
 pnpm lint       # Run ESLint
 pnpm format     # Format code with Prettier
 pnpm test       # Run Cypress tests
+pnpm test:e2e   # Run Playwright browser tests (starts the demo server on port 5173; another
+                # project's dev server on that port makes the run test the wrong app)
 
 # Build outputs
 # - dist/index.mjs (ES module)
@@ -70,52 +72,60 @@ This fork uses a sequential versioning scheme:
 
 **Version Format:** `UPSTREAM_VERSION-aholland-N`
 
-**Example:** `0.9.67-aholland-1`
-- `0.9.67` - Version from upstream forked library (isaacHagoel/svelte-dnd-action)
+**Example:** `0.9.81-aholland-1`
+- `0.9.81` - Version from upstream forked library (isaacHagoel/svelte-dnd-action)
 - `-aholland` - Fork identifier
 - `-N` - Sequential release number (1, 2, 3, etc.)
 
 **Release Steps:**
 1. Make code changes
 2. Run `pnpm build` to generate dist/
-3. Bump the sequential number in `package.json`: `0.9.67-aholland-1` → `0.9.67-aholland-2`
-4. **Important:** Update `peerDependencies` to match required Svelte version: `"svelte": "5.43.7"`
-5. Commit changes: `git add -A && git commit -m "feat: description"`
-6. Create matching git tag: `git tag v0.9.67-aholland-2`
-7. Push with tags: `git push && git push --tags`
+3. Bump the sequential number in `package.json`: `0.9.81-aholland-1` → `0.9.81-aholland-2`
+4. Commit changes: `git add -A && git commit -m "feat: description"`
+5. Create matching git tag: `git tag v0.9.81-aholland-2`
+6. Push with tags: `git push && git push --tags`
 
 **Version Guidelines:**
 - Increment final number (e.g., `-1` → `-2`) for each release
-- Only change base version (`0.9.67`) when rebasing to newer upstream version
-- Reset sequential number to `-1` after rebasing to new upstream version
+- Only change base version (`0.9.81`) when bringing in a newer upstream version
+- Reset sequential number to `-1` after bringing in a new upstream version
+- Upstream 0.9.81 was brought in by merging `upstream/master` (9 Dec 2026); the one before (Nov 2025) was a rebase
 
 **Peer Dependencies:**
-The `peerDependencies` field in package.json explicitly declares Svelte version compatibility:
+The `peerDependencies` field in package.json carries upstream's own range:
 ```json
 "peerDependencies": {
-  "svelte": "5.43.7"
+  "svelte": ">=3.23.0 || ^5.0.0-next.0"
 }
 ```
-This ensures package managers (pnpm, npm, yarn) and dependency update tools (Renovate, Dependabot) understand the Svelte version constraint and won't suggest incompatible updates.
+From 24 Nov 2025 to 9 Dec 2026 it was pinned to exactly `5.43.7`, because drag and drop misbehaved in MVP1 on later Svelte versions. That problem was never reproduced here (upstream issue #677, closed without a reproduction), and the pin made consuming projects install a second, old Svelte. The fork is tested on Svelte 5.60.2.
 
 **Consuming in Projects:**
-Reference in package.json as: `"svelte-dnd-action": "github:aholland/svelte-dnd-action#v0.9.67-aholland-1"`
+Reference in package.json as: `"svelte-dnd-action": "github:aholland/svelte-dnd-action#v0.9.81-aholland-1"`
 
-## Current Development Context
+To try a change before tagging, point the consuming project at this folder with a `file:` dependency.
 
-The library is being forked and migrated from yarn to pnpm. Recent work includes:
-- Converting build system to pnpm
-- Including dist/ in repository for GitHub package references
-- Fixing shadow item sorting issues where shadow elements appeared in wrong positions
-- Adding generic ID type support (v0.9.76-aholland) - allows number IDs instead of only strings
+## What the Fork Adds to Upstream
+
+As of 0.9.81-aholland-1 (9 Dec 2026). Upstream has none of these:
+
+- **`getOriginallySuppliedItemId(item)` and `SHADOW_BACKUP_ID_PROPERTY_NAME`.** In the fork the shadow item keeps the placeholder id (`SHADOW_PLACEHOLDER_ITEM_ID`) for the whole drag, and its real id is kept in `dndShadowBackupId`. Upstream gives the shadow its real id back just after the drag starts. Consumers that sort or look up by id mid-drag (AuditTool's plan board, MVP1's kanban) use `getOriginallySuppliedItemId`.
+- **Generic id typings** (`TId`), so ids can be numbers.
+- **Ids found with `in`** rather than `hasOwnProperty`, so getter and inherited ids pass validation.
+- **Cache reset at drag start** (`resetIndexesCache`), for rows that changed size between drags.
+- **Fixes for the Svelte 5.58.1 timing change** (upstream issue #713, sveltejs/svelte#19610, both open on 9 Dec 2026). When an `$effect` rewrites a mounted zone's items, Svelte 5.58.1 and later (async mode off) runs the action's `update` before the keyed each has moved its rows. The fork reads the dragged row's index from the DOM at drag start, and in both `pointerAction.js` and `keyboardAction.js` waits one microtask before choosing the shadow row or the grabbed row when the rows have not caught up. If upstream ships its own fix, take upstream's and check `tests/e2e/effect-sort.spec.js` still passes.
+- **Build and tooling:** pnpm, vite, flat ESLint config (`eslint.config.js`, with upstream's `no-restricted-globals` rule ported into it), Playwright tests, and `dist/` committed so that GitHub package references work.
 
 ## Testing Approach
 
-Cypress integration tests cover:
-- Event dispatching (`dispatcher.spec.js`)
-- Geometry calculations (`intersection.spec.js`)
-- List manipulation (`listUtil.spec.js`)
-- Utility functions (`util.spec.js`)
+Cypress specs (`cypress/integration/`, from upstream) build their pages by hand, without Svelte, and cover the dispatcher, geometry, list utilities, styling, the pointer and keyboard actions, aria strings, drag handles, and zones in other windows.
+
+Playwright specs (`tests/e2e/`, the fork's own) drive real Svelte 5 demo pages in `tests/app/`:
+- `drag-and-drop.spec.js`, `drag-handles.spec.js` - basic reordering and drag handles
+- `sorted-zones.spec.js` - zones re-sorted on every consider and finalize through `getOriginallySuppliedItemId`
+- `effect-sort.spec.js` - a list whose items an `$effect` rewrites (the Svelte 5.58.1 cases, pointer and keyboard)
+
+Drags in Playwright must move in steps and then rest (`tests/e2e/helpers.js`): the library notices the dragged element on a timer, and `locator.dragTo()` drops before it has looked.
 
 ## Important Files
 
