@@ -35,10 +35,9 @@ test.describe("List sorted by an $effect", () => {
         await expectAllRowsShown(page);
     });
 
-    // Not fixed in this fork: when the effect rewrites the items in the MIDDLE of a drag, the zone marks the wrong
-    // row as the shadow (it reads the rows before Svelte has moved them) and that row stays hidden after the drop.
-    // Open upstream as isaacHagoel/svelte-dnd-action#713 and sveltejs/svelte#19610.
-    test.fixme("an effect that re-sorts in the middle of a drag loses no row", async ({page}) => {
+    // The effect rewrites the items in the MIDDLE of the drag, so the zone is updated before Svelte has moved the rows
+    // and must not take another row for the shadow.
+    test("an effect that re-sorts in the middle of a drag loses no row", async ({page}) => {
         await page.goto("/effect-sort.html?during-drag");
         await expectAllRowsShown(page);
         const list = page.getByTestId("list");

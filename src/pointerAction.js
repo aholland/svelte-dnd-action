@@ -629,6 +629,47 @@ export function dndzone(node, options) {
         dispatchConsiderEvent(originDropZone, items, {trigger: TRIGGERS.DRAG_STARTED, id: draggedElData[ITEM_ID_KEY], source: SOURCES.POINTER});
     }
 
+    // Styles the rows, (re)attaches their listeners and, during a drag, marks the row that stands for the shadow item.
+    // The shadow's row is found by its index in the items. Since Svelte 5.58.1 that can be wrong for a moment: when an
+    // $effect rewrote the items, update runs before the keyed each has moved its rows (upstream issue #713,
+    // sveltejs/svelte#19610). The sign of it is a row already marked as the shadow that is not at the shadow's index.
+    // In that case the shadow is left alone here, and the rows are gone over again one microtask later, by when Svelte
+    // has moved them. That second run (rowsHaveSettled) trusts the index, and unmarks a row that is marked wrongly.
+    function syncRows(rowsHaveSettled = false) {
+        const shadowElIdx = isWorkingOnPreviousDrag ? findShadowElementIdx(config.items) : -1;
+        const markedIdx =
+            shadowElIdx === -1 ? -1 : Array.prototype.findIndex.call(node.children, el => el.hasAttribute(SHADOW_ELEMENT_ATTRIBUTE_NAME));
+        const rowsLagBehind = !rowsHaveSettled && markedIdx !== -1 && markedIdx !== shadowElIdx;
+        for (let idx = 0; idx < node.children.length; idx++) {
+            const draggableEl = node.children[idx];
+            styleDraggable(draggableEl, config.dragDisabled);
+            if (idx === shadowElIdx && !rowsLagBehind) {
+                if (!config.morphDisabled) {
+                    morphDraggedElementToBeLike(draggedEl, draggableEl, currentMousePosition.x, currentMousePosition.y);
+                }
+                config.transformDraggedElement(draggedEl, draggedElData, idx);
+                decorateShadowEl(draggableEl);
+                continue;
+            }
+            if (rowsHaveSettled && shadowElIdx !== -1 && draggableEl.hasAttribute(SHADOW_ELEMENT_ATTRIBUTE_NAME)) {
+                unDecorateShadowElement(draggableEl);
+            }
+            draggableEl.removeEventListener("mousedown", elToMouseDownListener.get(draggableEl));
+            draggableEl.removeEventListener("touchstart", elToMouseDownListener.get(draggableEl));
+            if (!config.dragDisabled) {
+                draggableEl.addEventListener("mousedown", handleMouseDown);
+                draggableEl.addEventListener("touchstart", handleMouseDown);
+                elToMouseDownListener.set(draggableEl, handleMouseDown);
+            }
+        }
+        if (rowsLagBehind) {
+            printDebug(() => "the rows have not caught up with the items yet, will mark the shadow element in a microtask");
+            getWindowOf(node).queueMicrotask(() => {
+                if (!destroyed) syncRows(true);
+            });
+        }
+    }
+
     function configure({
         items = undefined,
         flipDurationMs: dropAnimationDurationMs = 0,
@@ -700,26 +741,7 @@ export function dndzone(node, options) {
 
         dzToConfig.set(node, config);
         registerDropZone(node, newType);
-        const shadowElIdx = isWorkingOnPreviousDrag ? findShadowElementIdx(config.items) : -1;
-        for (let idx = 0; idx < node.children.length; idx++) {
-            const draggableEl = node.children[idx];
-            styleDraggable(draggableEl, dragDisabled);
-            if (idx === shadowElIdx) {
-                if (!morphDisabled) {
-                    morphDraggedElementToBeLike(draggedEl, draggableEl, currentMousePosition.x, currentMousePosition.y);
-                }
-                config.transformDraggedElement(draggedEl, draggedElData, idx);
-                decorateShadowEl(draggableEl);
-                continue;
-            }
-            draggableEl.removeEventListener("mousedown", elToMouseDownListener.get(draggableEl));
-            draggableEl.removeEventListener("touchstart", elToMouseDownListener.get(draggableEl));
-            if (!dragDisabled) {
-                draggableEl.addEventListener("mousedown", handleMouseDown);
-                draggableEl.addEventListener("touchstart", handleMouseDown);
-                elToMouseDownListener.set(draggableEl, handleMouseDown);
-            }
-        }
+        syncRows();
         // Empty zones are initialized too: they can receive active-target styling before they have any children.
         initialized = true;
     }
