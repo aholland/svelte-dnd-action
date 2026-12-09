@@ -46,7 +46,8 @@ test.describe("Board: rebuilt from data while nothing is being dragged", () => {
     test("after a rebuild that reorders the blocks, the pressed block is the one dragged", async ({page}) => {
         await rebuild(page, () => window.__board.reverseBlocks());
         expect(Object.keys(await expectBoardAtRest(page))).toEqual(["b3", "b2", "b1", "pool"]);
-        await dragAndDrop(page, grip(page, "b3"), grip(page, "b1"));
+        // carried to the bottom of the last block (its last card), so that there is no doubt it goes to the end
+        await dragAndDrop(page, grip(page, "b3"), card(page, "c7"));
         expect(Object.keys(await expectBoardAtRest(page))).toEqual(["b2", "b1", "b3", "pool"]);
         const bandEvents = (await boardLog(page)).filter(e => e.zone === "bands");
         expect(bandEvents.length).toBeGreaterThan(0);

@@ -7,10 +7,17 @@ import {expect} from "@playwright/test";
 const centre = box => ({x: box.x + box.width / 2, y: box.y + box.height / 2});
 
 /**
+ * Waits until nothing on the page is still sliding (animate:flip). A position read while a row is on its way
+ * somewhere is not where the row will be, so every drag here starts from a page that has come to rest.
+ */
+export const animationsDone = page => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+
+/**
  * Picks up `from` and carries it over `to`, leaving the mouse button DOWN so the caller can look at the
  * mid-drag state. Call drop() to finish.
  */
 export async function dragOver(page, from, to, {restMs = 450} = {}) {
+    await animationsDone(page);
     const start = centre(await from.boundingBox());
     const end = centre(await to.boundingBox());
     await page.mouse.move(start.x, start.y);
@@ -95,6 +102,7 @@ export async function boardLayout(page) {
  * nothing of a drag is left behind, and (if given) the layout is the expected one.
  */
 export async function expectBoardAtRest(page, expected) {
+    await animationsDone(page);
     const report = await boardReport(page);
     const problems = [...report.leftovers];
     const domLayout = layoutOf(report.dom);
@@ -159,6 +167,7 @@ export async function expectNoDragLeftovers(page) {
 /** A finger pressed on `from`, slid to `to` in steps and lifted. Needs a context with hasTouch. */
 export async function touchDragAndDrop(page, from, to, {restMs = 450, settleMs = 450} = {}) {
     const client = await page.context().newCDPSession(page);
+    await animationsDone(page);
     const start = centre(await from.boundingBox());
     const end = centre(await to.boundingBox());
     const touch = (type, point) =>
