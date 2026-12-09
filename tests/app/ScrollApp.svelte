@@ -1,8 +1,10 @@
 <script>
     // Two long lists: one inside a box that scrolls, one far down a page that scrolls.
-    import {dndzone} from "../../src/index.js";
+    // A row shows its label, never its id: mid-drag the shadow's id is a long placeholder, and as text it would wrap
+    // and make the (hidden) shadow row taller than the others.
+    import {dndzone, getOriginallySuppliedItemId} from "../../src/index.js";
 
-    const rows = (prefix, n) => Array.from({length: n}, (_, i) => ({id: `${prefix}${i + 1}`}));
+    const rows = (prefix, n) => Array.from({length: n}, (_, i) => ({id: `${prefix}${i + 1}`, label: `${prefix}${i + 1}`}));
     let boxed = $state(rows("a", 30));
     let lower = $state(rows("z", 6));
 
@@ -26,7 +28,7 @@
         }}
     >
         {#each boxed as row (row.id)}
-            <div class="row" data-row={row.id}>{row.id}</div>
+            <div class="row" data-row={getOriginallySuppliedItemId(row)}>{row.label}</div>
         {/each}
     </div>
 </div>
@@ -47,7 +49,7 @@
     }}
 >
     {#each lower as row (row.id)}
-        <div class="row" data-row={row.id}>{row.id}</div>
+        <div class="row" data-row={getOriginallySuppliedItemId(row)}>{row.label}</div>
     {/each}
 </div>
 <div class="spacer short"></div>

@@ -5,7 +5,8 @@
     //  - "sizes": rows that change height between drags (collapsed panels), with a button to do it;
     //  - "closed": a zone that takes nothing from other zones, and "other", a zone of another type;
     //  - a tick box that disables dragging in "sizes".
-    import {dndzone} from "../../src/index.js";
+    // Rows show a label, never the id: mid-drag the shadow's id is a long placeholder that would wrap.
+    import {dndzone, getOriginallySuppliedItemId} from "../../src/index.js";
 
     class Record {
         #id;
@@ -18,9 +19,10 @@
         }
     }
     let getters = $state.raw([1, 2, 3, 4].map(n => new Record(n, `Record ${n}`)));
-    let sizes = $state(["s1", "s2", "s3", "s4", "s5"].map(id => ({id})));
-    let closed = $state(["k1", "k2"].map(id => ({id})));
-    let other = $state(["o1", "o2"].map(id => ({id})));
+    const plain = ids => ids.map(id => ({id, label: id}));
+    let sizes = $state(plain(["s1", "s2", "s3", "s4", "s5"]));
+    let closed = $state(plain(["k1", "k2"]));
+    let other = $state(plain(["o1", "o2"]));
     let compact = $state(false);
     let disabled = $state(false);
 
@@ -67,7 +69,7 @@
         }}
     >
         {#each sizes as item (item.id)}
-            <div class="row" class:tall={!compact} data-row={item.id}>{item.id}</div>
+            <div class="row" class:tall={!compact} data-row={getOriginallySuppliedItemId(item)}>{item.label}</div>
         {/each}
     </div>
 
@@ -85,7 +87,7 @@
         }}
     >
         {#each closed as item (item.id)}
-            <div class="row" data-row={item.id}>{item.id}</div>
+            <div class="row" data-row={getOriginallySuppliedItemId(item)}>{item.label}</div>
         {/each}
     </div>
 
@@ -103,7 +105,7 @@
         }}
     >
         {#each other as item (item.id)}
-            <div class="row" data-row={item.id}>{item.id}</div>
+            <div class="row" data-row={getOriginallySuppliedItemId(item)}>{item.label}</div>
         {/each}
     </div>
 </div>
