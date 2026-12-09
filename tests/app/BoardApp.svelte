@@ -4,6 +4,7 @@
     //  - each block holds a zone of cards, and there is a pool zone beside them; cards move between all of these;
     //  - card zones are put back in one fixed order on EVERY consider and finalize, the shadow included, so the
     //    shadow sits where the card will really land (the sort needs getOriginallySuppliedItemId);
+    //  - blocks and cards move with animate:flip, as long as flipDurationMs;
     //  - the zones are built from `data` by an $effect, as a page does from its load data, so a change to `data`
     //    rewrites the items of mounted zones from an effect.
     // Address parameters: ?save=<ms> makes a drop "save" after that many ms, which changes `data` and so rebuilds
@@ -11,6 +12,7 @@
     // on the library's console output. ?view starts the board in view mode: nothing drags until edit mode is turned on
     // (the "Edit" tick box), as on the plan page.
     import {dndzone, getOriginallySuppliedItemId, setDebugMode, SHADOW_ITEM_MARKER_PROPERTY_NAME, TRIGGERS} from "../../src/index.js";
+    import {flip} from "svelte/animate";
 
     const params = new URLSearchParams(window.location.search);
     // ?debug turns on the library's own console output
@@ -153,6 +155,7 @@
             return rebuilds;
         },
         async: __SVELTE_ASYNC__,
+        build: __DND_BUILD__,
         get clicks() {
             return $state.snapshot(clicks);
         },
@@ -186,7 +189,7 @@
         onfinalize={onBandsFinal}
     >
         {#each columns as col (col.id)}
-            <div class="band" data-band={getOriginallySuppliedItemId(col)} data-shadow={isShadow(col) ? "yes" : "no"}>
+            <div class="band" animate:flip={{duration: FLIP}} data-band={getOriginallySuppliedItemId(col)} data-shadow={isShadow(col) ? "yes" : "no"}>
                 <div class="band-head">
                     <span class="grip" data-grip onpointerdown={armBandDrag}>⠿</span>
                     <span class="band-name">{col.name}</span>
@@ -204,6 +207,7 @@
                         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
                         <div
                             class="card"
+                            animate:flip={{duration: FLIP}}
                             data-card={getOriginallySuppliedItemId(c)}
                             data-shadow={isShadow(c) ? "yes" : "no"}
                             aria-label={c.name}
@@ -227,6 +231,7 @@
                 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
                 <div
                     class="card"
+                    animate:flip={{duration: FLIP}}
                     data-card={getOriginallySuppliedItemId(c)}
                     data-shadow={isShadow(c) ? "yes" : "no"}
                     aria-label={c.name}

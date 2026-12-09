@@ -16,6 +16,8 @@ pnpm format     # Format code with Prettier
 pnpm test       # Run Cypress tests
 pnpm test:e2e   # Run Playwright browser tests, each with Svelte's async mode off and on.
                 # Starts two demo servers on ports 5391 and 5392, which must be free.
+pnpm test:e2e:dist   # The same tests against the built library (dist/index.mjs), which is what a
+                     # consuming project gets. Run pnpm build first.
 scripts/svelte-matrix.sh 5.58.0 5.60.2   # The same tests against other Svelte versions, in a throwaway worktree
 
 # Build outputs
@@ -80,7 +82,7 @@ This fork uses a sequential versioning scheme:
 
 **Release Steps:**
 1. Make code changes
-2. Run `pnpm build` to generate dist/
+2. Run `pnpm build` to generate dist/, then `pnpm test`, `pnpm test:e2e` and `pnpm test:e2e:dist`
 3. Bump the sequential number in `package.json`: `0.9.81-aholland-1` → `0.9.81-aholland-2`
 4. Commit changes: `git add -A && git commit -m "feat: description"`
 5. Create matching git tag: `git tag v0.9.81-aholland-2`
@@ -131,7 +133,8 @@ Playwright specs (`tests/e2e/`, the fork's own) drive real Svelte 5 demo pages i
 - `drag-and-drop.spec.js`, `drag-handles.spec.js` - basic reordering and drag handles
 - `sorted-zones.spec.js` - zones re-sorted on every consider and finalize through `getOriginallySuppliedItemId`
 - `effect-sort.spec.js` - a list whose items an `$effect` rewrites (the Svelte 5.58.1 cases, pointer and keyboard)
-- `board-*.spec.js` - a board shaped like AuditTool's plan board (`BoardApp.svelte`): blocks dragged by a grip, a sorted zone of cards in each, a pool, and every zone built from data by an `$effect`. Pointer, keyboard and touch drags, view and edit mode, rebuilds from data while idle and in the middle of a drag, a rebuild after every drop
+- `board-*.spec.js` - a board shaped like AuditTool's plan board (`BoardApp.svelte`): blocks dragged by a grip, a sorted zone of cards in each, a pool, flip animations, and every zone built from data by an `$effect`. Pointer, keyboard and touch drags, view and edit mode, clicks and taps, rebuilds from data while idle and in the middle of a drag, a rebuild after every drop, and AuditTool's 300ms animation speed (`board-slow-flip`)
+- `build.spec.js` - checks that the run is really using the library copy and Svelte mode it asked for
 - `scroll.spec.js` - a scrolled box, auto-scroll, a list far down a scrolled page
 - `misc.spec.js` - getter ids, rows that change height, disabled zones, zones that refuse drops
 

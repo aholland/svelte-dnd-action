@@ -33,6 +33,7 @@
         "dev": "vite --config vite.dev.config.js",
         "test": "cypress run",
         "test:e2e": "playwright test",
+        "test:e2e:dist": "DND_TEST_DIST=1 playwright test",
         "test:e2e:ui": "playwright test --ui",
         "lint": "eslint .",
         "format": "prettier --write .",
