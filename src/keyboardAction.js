@@ -466,6 +466,62 @@ export function dndzone(node, options) {
         draggableEl.focus();
     }
 
+    // Makes the rows tab stops and list items, (re)attaches their listeners and, during a drag, finds and focuses the
+    // grabbed item's row.
+    //
+    // Since Svelte 5.58.1 the rows are not always in place when this runs from update: when an $effect rewrote the items,
+    // update runs before the keyed each has created, moved or removed its rows (upstream issue #713,
+    // sveltejs/svelte#19610). So after every update the rows are looked at again one microtask later, by when Svelte
+    // has finished with them, and if they are not the rows that were seen here, this runs again (rowsHaveSettled).
+    //
+    // The grabbed row is found by the item's index, which is wrong while the rows lag behind. The sign of that is that
+    // the grabbed row is still in this zone but not at the item's index: it is then left alone until the second run
+    // (by when the move has also taken the focus off it).
+    let rowsAtLastSync = [];
+    let rowsLaggedAtLastSync = false;
+    let rowCheckScheduled = false;
+    function syncRows(rowsHaveSettled = false) {
+        const holdsGrabbedItem = isDragging && isInDragDocument(node) && config.type === draggedItemType;
+        const grabbedIdx = holdsGrabbedItem ? config.items.findIndex(item => item[ITEM_ID_KEY] === focusedItemId) : -1;
+        const rowsLagBehind =
+            !rowsHaveSettled && grabbedIdx !== -1 && focusedItem?.parentElement === node && node.children[grabbedIdx] !== focusedItem;
+        for (let i = 0; i < node.children.length; i++) {
+            const draggableEl = node.children[i];
+            allDragTargets.add(draggableEl);
+            draggableEl.tabIndex = isDragging ? -1 : config.zoneItemTabIndex;
+            if (!config.autoAriaDisabled) {
+                draggableEl.setAttribute("role", "listitem");
+            }
+            draggableEl.removeEventListener("keydown", elToKeyDownListeners.get(draggableEl));
+            draggableEl.removeEventListener("click", elToFocusListeners.get(draggableEl));
+            if (!config.dragDisabled) {
+                draggableEl.addEventListener("keydown", handleKeyDown);
+                elToKeyDownListeners.set(draggableEl, handleKeyDown);
+                draggableEl.addEventListener("click", handleClick);
+                elToFocusListeners.set(draggableEl, handleClick);
+            }
+            if (!rowsLagBehind && holdsGrabbedItem && config.items[i]?.[ITEM_ID_KEY] === focusedItemId) {
+                focusGrabbedRow(draggableEl, i);
+            }
+        }
+        rowsAtLastSync = Array.from(node.children);
+        rowsLaggedAtLastSync = rowsLagBehind;
+    }
+    function checkRowsOnceSettled() {
+        if (rowCheckScheduled) return;
+        rowCheckScheduled = true;
+        getWindowOf(node).queueMicrotask(() => {
+            rowCheckScheduled = false;
+            if (destroyed) return;
+            const rows = node.children;
+            const rowsChanged = rows.length !== rowsAtLastSync.length || rowsAtLastSync.some((el, idx) => el !== rows[idx]);
+            if (rowsLaggedAtLastSync || rowsChanged) {
+                printDebug(() => "the rows changed after the zone was updated, going over them again");
+                syncRows(true);
+            }
+        });
+    }
+
     function configure({
         items = [],
         type: newType = DEFAULT_DROP_ZONE_TYPE,
@@ -514,50 +570,7 @@ export function dndzone(node, options) {
 
         node.addEventListener("focus", handleZoneFocus);
 
-        // The grabbed item's row is found by the item's index. Since Svelte 5.58.1 that can be wrong for a moment: when
-        // an $effect rewrote the items, update runs before the keyed each has moved its rows (upstream issue #713,
-        // sveltejs/svelte#19610). The sign of it is that the grabbed row is still in this zone but not at the item's
-        // index. In that case the row is left alone here and found again one microtask later, by when Svelte has moved
-        // the rows (and the move has taken the focus off it).
-        const grabbedIdx =
-            isDragging && isInDragDocument(node) && config.type === draggedItemType
-                ? config.items.findIndex(item => item[ITEM_ID_KEY] === focusedItemId)
-                : -1;
-        const rowsLagBehind = grabbedIdx !== -1 && focusedItem?.parentElement === node && node.children[grabbedIdx] !== focusedItem;
-
-        for (let i = 0; i < node.children.length; i++) {
-            const draggableEl = node.children[i];
-            allDragTargets.add(draggableEl);
-            draggableEl.tabIndex = isDragging ? -1 : config.zoneItemTabIndex;
-            if (!autoAriaDisabled) {
-                draggableEl.setAttribute("role", "listitem");
-            }
-            draggableEl.removeEventListener("keydown", elToKeyDownListeners.get(draggableEl));
-            draggableEl.removeEventListener("click", elToFocusListeners.get(draggableEl));
-            if (!dragDisabled) {
-                draggableEl.addEventListener("keydown", handleKeyDown);
-                elToKeyDownListeners.set(draggableEl, handleKeyDown);
-                draggableEl.addEventListener("click", handleClick);
-                elToFocusListeners.set(draggableEl, handleClick);
-            }
-            if (
-                !rowsLagBehind &&
-                isDragging &&
-                isInDragDocument(node) &&
-                config.type === draggedItemType &&
-                config.items[i]?.[ITEM_ID_KEY] === focusedItemId
-            ) {
-                focusGrabbedRow(draggableEl, i);
-            }
-        }
-        if (rowsLagBehind) {
-            printDebug(() => "the rows have not caught up with the items yet, will find the grabbed row in a microtask");
-            getWindowOf(node).queueMicrotask(() => {
-                if (destroyed || !isDragging || focusedDz !== node) return;
-                const idx = config.items.findIndex(item => item[ITEM_ID_KEY] === focusedItemId);
-                if (idx !== -1 && node.children[idx]) focusGrabbedRow(node.children[idx], idx);
-            });
-        }
+        syncRows();
         // Focusing the replacement item runs its focus handler, which can end the drag, for example by removing its window
         if (itemMovedToThisZone && isDragging) {
             // Nested actions are configured before their parent action. Refresh only
@@ -566,11 +579,13 @@ export function dndzone(node, options) {
         }
     }
     configure(options);
+    checkRowsOnceSettled();
 
     const handles = {
         update: newOptions => {
             printDebug(() => `keyboard dndzone will update newOptions: ${toString(newOptions)}`);
             configure(newOptions);
+            checkRowsOnceSettled();
         },
         destroy: () => {
             if (destroyed) return;

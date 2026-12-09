@@ -630,11 +630,18 @@ export function dndzone(node, options) {
     }
 
     // Styles the rows, (re)attaches their listeners and, during a drag, marks the row that stands for the shadow item.
-    // The shadow's row is found by its index in the items. Since Svelte 5.58.1 that can be wrong for a moment: when an
-    // $effect rewrote the items, update runs before the keyed each has moved its rows (upstream issue #713,
-    // sveltejs/svelte#19610). The sign of it is a row already marked as the shadow that is not at the shadow's index.
-    // In that case the shadow is left alone here, and the rows are gone over again one microtask later, by when Svelte
-    // has moved them. That second run (rowsHaveSettled) trusts the index, and unmarks a row that is marked wrongly.
+    //
+    // Since Svelte 5.58.1 the rows are not always in place when this runs from update: when an $effect rewrote the items,
+    // update runs before the keyed each has created, moved or removed its rows (upstream issue #713,
+    // sveltejs/svelte#19610). So after every update the rows are looked at again one microtask later, by when Svelte
+    // has finished with them, and if they are not the rows that were seen here, this runs again (rowsHaveSettled).
+    //
+    // The shadow's row is found by its index in the items, which is wrong while the rows lag behind. The sign of that
+    // is a row already marked as the shadow that is not at the shadow's index: the shadow is then left alone until
+    // the second run, which trusts the index and unmarks a row that is marked wrongly.
+    let rowsAtLastSync = [];
+    let rowsLaggedAtLastSync = false;
+    let rowCheckScheduled = false;
     function syncRows(rowsHaveSettled = false) {
         const shadowElIdx = isWorkingOnPreviousDrag ? findShadowElementIdx(config.items) : -1;
         const markedIdx =
@@ -662,12 +669,22 @@ export function dndzone(node, options) {
                 elToMouseDownListener.set(draggableEl, handleMouseDown);
             }
         }
-        if (rowsLagBehind) {
-            printDebug(() => "the rows have not caught up with the items yet, will mark the shadow element in a microtask");
-            getWindowOf(node).queueMicrotask(() => {
-                if (!destroyed) syncRows(true);
-            });
-        }
+        rowsAtLastSync = Array.from(node.children);
+        rowsLaggedAtLastSync = rowsLagBehind;
+    }
+    function checkRowsOnceSettled() {
+        if (rowCheckScheduled) return;
+        rowCheckScheduled = true;
+        getWindowOf(node).queueMicrotask(() => {
+            rowCheckScheduled = false;
+            if (destroyed) return;
+            const rows = node.children;
+            const rowsChanged = rows.length !== rowsAtLastSync.length || rowsAtLastSync.some((el, idx) => el !== rows[idx]);
+            if (rowsLaggedAtLastSync || rowsChanged) {
+                printDebug(() => "the rows changed after the zone was updated, going over them again");
+                syncRows(true);
+            }
+        });
     }
 
     function configure({
@@ -746,11 +763,13 @@ export function dndzone(node, options) {
         initialized = true;
     }
     configure(options);
+    checkRowsOnceSettled();
 
     return {
         update: newOptions => {
             printDebug(() => `pointer dndzone will update newOptions: ${toString(newOptions)}`);
             configure(newOptions);
+            checkRowsOnceSettled();
         },
         destroy: () => {
             if (destroyed) return;
