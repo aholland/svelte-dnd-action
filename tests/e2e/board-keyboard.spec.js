@@ -6,6 +6,17 @@ import {watchErrors, expectNoErrors, card, boardLog, expectBoardAtRest, START, m
 const focusedCard = page => page.evaluate(() => document.activeElement?.dataset.card ?? null);
 const focusedZone = page => page.evaluate(() => document.activeElement?.closest("[data-zone]")?.dataset.zone ?? null);
 
+// Each block has an input in its head, which is a tab stop of its own between the zones. The card stays held while
+// the focus is on one, and follows the focus into the next zone.
+async function tabToZone(page, zoneId, cardId, {back = false} = {}) {
+    for (let press = 0; press < 6; press++) {
+        await page.keyboard.press(back ? "Shift+Tab" : "Tab");
+        await page.waitForTimeout(60);
+        if ((await focusedZone(page)) === zoneId && (await focusedCard(page)) === cardId) return;
+    }
+    throw new Error(`Tab did not carry ${cardId} to ${zoneId}: the focus is in zone ${await focusedZone(page)}, on card ${await focusedCard(page)}`);
+}
+
 test.describe("Board: keyboard drags", () => {
     let errors;
     test.beforeEach(async ({page}) => {
@@ -34,22 +45,31 @@ test.describe("Board: keyboard drags", () => {
         await card(page, "c4").focus();
         await page.keyboard.press("Enter");
         for (const zoneId of ["b2", "b3", "pool"]) {
-            await page.keyboard.press("Tab");
-            await expect.poll(() => focusedCard(page), `focused card after Tab to ${zoneId}`).toBe("c4");
-            expect(await focusedZone(page)).toBe(zoneId);
+            await tabToZone(page, zoneId, "c4");
         }
-        await page.keyboard.press("Shift+Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
-        expect(await focusedCard(page)).toBe("c4");
+        await tabToZone(page, "b3", "c4", {back: true});
         await page.keyboard.press("Enter");
         await expectBoardAtRest(page, moved(START, "c4", "b3"));
+    });
+
+    test("the card stays held while the focus is on an input between two zones", async ({page}) => {
+        await card(page, "c4").focus();
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Tab");
+        await expect.poll(() => page.evaluate(() => document.activeElement?.dataset.note ?? null)).toBe("b2");
+        await page.keyboard.type("note");
+        await expect(page.locator('[data-note="b2"]')).toHaveValue("note");
+        // nothing has moved yet
+        expect((await boardLog(page)).filter(e => e.kind === "finalize")).toEqual([]);
+        await tabToZone(page, "b2", "c4");
+        await page.keyboard.press("Enter");
+        await expectBoardAtRest(page, moved(START, "c4", "b2"));
     });
 
     test("Space picks up and puts down as Enter does", async ({page}) => {
         await card(page, "c9").focus();
         await page.keyboard.press("Space");
-        await page.keyboard.press("Shift+Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
+        await tabToZone(page, "b3", "c9", {back: true});
         await page.keyboard.press("Space");
         await expectBoardAtRest(page, moved(START, "c9", "b3"));
     });
@@ -57,15 +77,13 @@ test.describe("Board: keyboard drags", () => {
     test("Escape puts the card down where it is", async ({page}) => {
         await card(page, "c1").focus();
         await page.keyboard.press("Enter");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b2");
+        await tabToZone(page, "b2", "c1");
         await page.keyboard.press("Escape");
         await expectBoardAtRest(page, moved(START, "c1", "b2"));
         // and a new drag can start
         await card(page, "c1").focus();
         await page.keyboard.press("Enter");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
+        await tabToZone(page, "b3", "c1");
         await page.keyboard.press("Enter");
         await expectBoardAtRest(page, moved(START, "c1", "b3"));
     });
@@ -73,8 +91,7 @@ test.describe("Board: keyboard drags", () => {
     test("a click elsewhere puts the card down", async ({page}) => {
         await card(page, "c5").focus();
         await page.keyboard.press("Enter");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
+        await tabToZone(page, "b3", "c5");
         await page.getByTestId("outside").click();
         await expectBoardAtRest(page, moved(START, "c5", "b3"));
         const log = await boardLog(page);
@@ -90,14 +107,12 @@ test.describe("Board: keyboard drags", () => {
         await expectBoardAtRest(page, layout);
         await card(page, "c9").focus();
         await page.keyboard.press("Enter");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
+        await tabToZone(page, "b3", "c9");
         await page.keyboard.press("Enter");
         await expectBoardAtRest(page, moved(layout, "c9", "b3"));
         await card(page, "c8").focus();
         await page.keyboard.press("Enter");
-        await page.keyboard.press("Shift+Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
+        await tabToZone(page, "b3", "c8", {back: true});
         await page.keyboard.press("Enter");
         await expectBoardAtRest(page, moved(moved(layout, "c9", "b3"), "c8", "b3"));
     });
@@ -108,9 +123,7 @@ test.describe("Board: keyboard drags", () => {
         await page.evaluate(() => window.__board.renameBlock("b2", "Block two"));
         await expect(page.locator('[data-band="b2"] .band-name')).toHaveText("Block two");
         await expect.poll(() => focusedCard(page)).toBe("c4");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b2");
-        expect(await focusedCard(page)).toBe("c4");
+        await tabToZone(page, "b2", "c4");
         await page.keyboard.press("Enter");
         await expectBoardAtRest(page, moved(START, "c4", "b2"));
     });
@@ -118,16 +131,13 @@ test.describe("Board: keyboard drags", () => {
     test("a rebuild in the middle of a keyboard drag that reorders the cards keeps the card held", async ({page}) => {
         await card(page, "c4").focus();
         await page.keyboard.press("Enter");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b2");
+        await tabToZone(page, "b2", "c4");
         // block 2 is c2, c4, c5; reversed it is c5, c4, c2 and the pool c9, c6, c3: rows move in every zone
         await page.evaluate(() => window.__board.moveControl("c4", "b2"));
         await page.evaluate(() => window.__board.reverseControls());
         await expect.poll(() => focusedCard(page)).toBe("c4");
         expect(await focusedZone(page)).toBe("b2");
-        await page.keyboard.press("Tab");
-        await expect.poll(() => focusedZone(page)).toBe("b3");
-        expect(await focusedCard(page)).toBe("c4");
+        await tabToZone(page, "b3", "c4");
         await page.keyboard.press("Enter");
         await expectBoardAtRest(page, {b1: ["c7", "c1"], b2: ["c5", "c2"], b3: ["c8", "c4"], pool: ["c9", "c6", "c3"]});
     });
