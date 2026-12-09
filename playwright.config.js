@@ -4,8 +4,13 @@ import {defineConfig, devices} from "@playwright/test";
 // The two demo servers have ports of their own and must get them (--strictPort): if a port is taken the run fails
 // at once, and a server that is already running is never reused. (The config used to reuse whatever answered on
 // 5173, which was another project's dev server, and the tests then ran against the wrong app.)
-const ASYNC_OFF_PORT = 5391;
-const ASYNC_ON_PORT = 5392;
+// DND_TEST_PORT=<n> moves them to n and n+1, so that two runs (say this one and scripts/svelte-matrix.sh) can go at once.
+const firstPort = process.env.DND_TEST_PORT === undefined ? 5391 : Number(process.env.DND_TEST_PORT);
+if (!Number.isInteger(firstPort) || firstPort < 1024 || firstPort > 65534) {
+    throw new Error(`DND_TEST_PORT must be a port number, got "${process.env.DND_TEST_PORT}"`);
+}
+const ASYNC_OFF_PORT = firstPort;
+const ASYNC_ON_PORT = firstPort + 1;
 const demoServer = (port, asyncMode) => ({
     command: `pnpm exec vite --config vite.dev.config.js --port ${port} --strictPort`,
     env: {SVELTE_ASYNC: asyncMode ? "1" : "0"},

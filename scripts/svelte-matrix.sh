@@ -8,8 +8,10 @@
 #   scripts/svelte-matrix.sh --src v0.9.67-aholland-1 5.43.7 5.60.2
 #
 # The tests are the ones committed at HEAD. Results: one summary per version on the screen, full output in the
-# directory named at the end. The two demo-server ports of playwright.config.js must be free.
+# directory named at the end. It uses demo-server ports of its own (5491 and 5492), which must be free, so it can
+# run beside an ordinary test run.
 set -euo pipefail
+export DND_TEST_PORT=5491
 
 SRC_REF=""
 if [ "${1:-}" = "--src" ]; then

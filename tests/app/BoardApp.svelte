@@ -8,7 +8,8 @@
     //    rewrites the items of mounted zones from an effect.
     // Address parameters: ?save=<ms> makes a drop "save" after that many ms, which changes `data` and so rebuilds
     // the zones (possibly in the middle of the next drag). ?flip=<ms> sets flipDurationMs (default 100). ?debug turns
-    // on the library's console output.
+    // on the library's console output. ?view starts the board in view mode: nothing drags until edit mode is turned on
+    // (the "Edit" tick box), as on the plan page.
     import {dndzone, getOriginallySuppliedItemId, setDebugMode, SHADOW_ITEM_MARKER_PROPERTY_NAME, TRIGGERS} from "../../src/index.js";
 
     const params = new URLSearchParams(window.location.search);
@@ -16,6 +17,8 @@
     if (params.has("debug")) setDebugMode(true);
     const FLIP = params.has("flip") ? Number(params.get("flip")) : 100;
     const SAVE_MS = params.has("save") ? Number(params.get("save")) : null;
+    let editing = $state(!params.has("view"));
+    let clicks = $state({});
 
     let data = $state({
         blocks: [
@@ -87,14 +90,17 @@
         }, SAVE_MS);
     }
 
-    const dndOpts = {
+    const dndOpts = $derived({
         flipDurationMs: FLIP,
         type: "controls",
         dropTargetStyle: {},
         dropTargetClasses: ["dnd-can-drop"],
+        dragDisabled: !editing,
         morphDisabled: true,
         centreDraggedOnCursor: true
-    };
+    });
+    // a card counts the clicks it gets (a press that does not become a drag must still be a click)
+    const clicked = id => (clicks = {...clicks, [id]: (clicks[id] ?? 0) + 1});
 
     function onCol(col, e) {
         record("consider", col.id, e);
@@ -147,6 +153,10 @@
             return rebuilds;
         },
         async: __SVELTE_ASYNC__,
+        get clicks() {
+            return $state.snapshot(clicks);
+        },
+        setEditing: on => (editing = on),
         state: () => ({
             bands: columns.map(c => ({id: c.id, shadow: isShadow(c), cards: c.cards.map(k => ({id: k.id, shadow: isShadow(k)}))})),
             pool: pool.map(k => ({id: k.id, shadow: isShadow(k)}))
@@ -168,7 +178,7 @@
             type: "blocks",
             flipDurationMs: FLIP,
             dropTargetStyle: {},
-            dragDisabled: !bandDrag,
+            dragDisabled: !editing || !bandDrag,
             zoneTabIndex: -1,
             morphDisabled: true
         }}
@@ -180,6 +190,7 @@
                 <div class="band-head">
                     <span class="grip" data-grip onpointerdown={armBandDrag}>⠿</span>
                     <span class="band-name">{col.name}</span>
+                    <input class="band-note" data-note={getOriginallySuppliedItemId(col)} aria-label="Note for {col.name}" />
                 </div>
                 <div
                     class="cards"
@@ -190,7 +201,14 @@
                     onfinalize={e => onColFinal(col, e)}
                 >
                     {#each col.cards as c (c.id)}
-                        <div class="card" data-card={getOriginallySuppliedItemId(c)} data-shadow={isShadow(c) ? "yes" : "no"} aria-label={c.name}>
+                        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+                        <div
+                            class="card"
+                            data-card={getOriginallySuppliedItemId(c)}
+                            data-shadow={isShadow(c) ? "yes" : "no"}
+                            aria-label={c.name}
+                            onclick={() => clicked(getOriginallySuppliedItemId(c))}
+                        >
                             {c.name}
                         </div>
                     {/each}
@@ -200,10 +218,20 @@
     </div>
 
     <div class="pool-side">
-        <div class="band-head">Pool</div>
+        <div class="band-head">
+            Pool
+            <label class="edit"><input type="checkbox" data-testid="editing" bind:checked={editing} /> Edit</label>
+        </div>
         <div class="cards pool" data-zone="pool" aria-label="Pool" use:dndzone={{items: pool, ...dndOpts}} onconsider={onPool} onfinalize={onPoolFinal}>
             {#each pool as c (c.id)}
-                <div class="card" data-card={getOriginallySuppliedItemId(c)} data-shadow={isShadow(c) ? "yes" : "no"} aria-label={c.name}>
+                <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+                <div
+                    class="card"
+                    data-card={getOriginallySuppliedItemId(c)}
+                    data-shadow={isShadow(c) ? "yes" : "no"}
+                    aria-label={c.name}
+                    onclick={() => clicked(getOriginallySuppliedItemId(c))}
+                >
                     {c.name}
                 </div>
             {/each}
@@ -243,6 +271,14 @@
         text-align: center;
         cursor: grab;
         user-select: none;
+    }
+    .band-note {
+        width: 110px;
+        margin-left: 8px;
+    }
+    .edit {
+        margin-left: 12px;
+        font-weight: 400;
     }
     .cards {
         min-height: 40px;
