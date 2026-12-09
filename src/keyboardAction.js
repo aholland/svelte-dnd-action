@@ -457,6 +457,15 @@ export function dndzone(node, options) {
         focusedItemLabel = children[focusedItemIdx].getAttribute("aria-label") || "";
     }
 
+    function focusGrabbedRow(draggableEl, idx) {
+        printDebug(() => ["focusing on", {idx, focusedItemId}]);
+        // if it is a nested dropzone, it was re-rendered and we need to refresh our pointer
+        focusedItem = draggableEl;
+        focusedItem.tabIndex = config.zoneItemTabIndex;
+        // without this the element loses focus if it moves backwards in the list
+        draggableEl.focus();
+    }
+
     function configure({
         items = [],
         type: newType = DEFAULT_DROP_ZONE_TYPE,
@@ -505,6 +514,17 @@ export function dndzone(node, options) {
 
         node.addEventListener("focus", handleZoneFocus);
 
+        // The grabbed item's row is found by the item's index. Since Svelte 5.58.1 that can be wrong for a moment: when
+        // an $effect rewrote the items, update runs before the keyed each has moved its rows (upstream issue #713,
+        // sveltejs/svelte#19610). The sign of it is that the grabbed row is still in this zone but not at the item's
+        // index. In that case the row is left alone here and found again one microtask later, by when Svelte has moved
+        // the rows (and the move has taken the focus off it).
+        const grabbedIdx =
+            isDragging && isInDragDocument(node) && config.type === draggedItemType
+                ? config.items.findIndex(item => item[ITEM_ID_KEY] === focusedItemId)
+                : -1;
+        const rowsLagBehind = grabbedIdx !== -1 && focusedItem?.parentElement === node && node.children[grabbedIdx] !== focusedItem;
+
         for (let i = 0; i < node.children.length; i++) {
             const draggableEl = node.children[i];
             allDragTargets.add(draggableEl);
@@ -520,14 +540,23 @@ export function dndzone(node, options) {
                 draggableEl.addEventListener("click", handleClick);
                 elToFocusListeners.set(draggableEl, handleClick);
             }
-            if (isDragging && isInDragDocument(node) && config.type === draggedItemType && config.items[i]?.[ITEM_ID_KEY] === focusedItemId) {
-                printDebug(() => ["focusing on", {i, focusedItemId}]);
-                // if it is a nested dropzone, it was re-rendered and we need to refresh our pointer
-                focusedItem = draggableEl;
-                focusedItem.tabIndex = config.zoneItemTabIndex;
-                // without this the element loses focus if it moves backwards in the list
-                draggableEl.focus();
+            if (
+                !rowsLagBehind &&
+                isDragging &&
+                isInDragDocument(node) &&
+                config.type === draggedItemType &&
+                config.items[i]?.[ITEM_ID_KEY] === focusedItemId
+            ) {
+                focusGrabbedRow(draggableEl, i);
             }
+        }
+        if (rowsLagBehind) {
+            printDebug(() => "the rows have not caught up with the items yet, will find the grabbed row in a microtask");
+            getWindowOf(node).queueMicrotask(() => {
+                if (destroyed || !isDragging || focusedDz !== node) return;
+                const idx = config.items.findIndex(item => item[ITEM_ID_KEY] === focusedItemId);
+                if (idx !== -1 && node.children[idx]) focusGrabbedRow(node.children[idx], idx);
+            });
         }
         // Focusing the replacement item runs its focus handler, which can end the drag, for example by removing its window
         if (itemMovedToThisZone && isDragging) {

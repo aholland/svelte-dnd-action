@@ -44,4 +44,31 @@ test.describe("List sorted by an $effect", () => {
         await dragAndDrop(page, list.locator('[data-item="Apple"]'), list.locator('[data-item="Cherry"]'));
         await expectAllRowsShown(page);
     });
+
+    // A keyboard drag: every arrow press is a drop, the app's effect then sorts the list again, and that rewrite
+    // reaches the zone before Svelte has moved the rows. The zone must keep hold of the row that was picked up.
+    test("a keyboard drag keeps hold of the row that was picked up", async ({page}) => {
+        await page.goto("/effect-sort.html");
+        await expectAllRowsShown(page);
+        const list = page.getByTestId("list");
+        const focusedRow = () => page.evaluate(() => document.activeElement?.dataset.item);
+
+        await list.locator('[data-item="Apple"]').focus();
+        await page.keyboard.press("Enter");
+        expect(await focusedRow()).toBe("Apple");
+
+        for (let press = 1; press <= 3; press++) {
+            const before = (await events(page)).length;
+            await page.keyboard.press("ArrowDown");
+            // the effect has put Apple back on top by now
+            await expect.poll(() => names(page)).toEqual(["Apple", "Banana", "Cherry"]);
+            const fired = (await events(page)).slice(before);
+            // one drop, of Apple, one place down
+            expect(fired).toEqual([{kind: "finalize", trigger: "droppedIntoZone", infoId: ID.Apple, ids: [ID.Banana, ID.Apple, ID.Cherry]}]);
+            expect(await focusedRow(), `focused row after arrow press ${press}`).toBe("Apple");
+        }
+
+        await page.keyboard.press("Enter");
+        await expectAllRowsShown(page);
+    });
 });
