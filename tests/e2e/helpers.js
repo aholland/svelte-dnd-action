@@ -131,3 +131,48 @@ export function moved(layout, cardId, toZone) {
     next[toZone] = [...next[toZone], cardId].sort();
     return next;
 }
+
+/* ---- plain lists (tests/app/ScrollApp.svelte, MiscApp.svelte) ---- */
+
+export const row = (page, id) => page.locator(`[data-zone] > [data-row="${id}"]`);
+export const rowsIn = (page, zoneId) => page.locator(`[data-zone="${zoneId}"]`).evaluate(el => Array.from(el.children).map(c => c.dataset.row));
+
+/** With no drag in progress: nothing of a drag is left on the page and no row is hidden. */
+export async function expectNoDragLeftovers(page) {
+    const problems = await page.evaluate(() => {
+        const found = [];
+        if (document.getElementById("dnd-action-dragged-el")) found.push("the floating dragged element");
+        for (const attr of ["data-is-dnd-shadow-item-internal", "data-is-dnd-shadow-item-hint", "data-is-dnd-original-dragged-item"]) {
+            const n = document.querySelectorAll(`[${attr}]`).length;
+            if (n) found.push(`${n} element(s) with ${attr}`);
+        }
+        for (const el of document.querySelectorAll("[data-zone] > *")) {
+            if (getComputedStyle(el).visibility !== "visible") found.push(`row ${el.dataset.row ?? el.dataset.card} cannot be seen`);
+        }
+        return found;
+    });
+    expect(problems, "things a drag left behind").toEqual([]);
+}
+
+/* ---- touch, through the browser's own input pipeline ---- */
+
+/** A finger pressed on `from`, slid to `to` in steps and lifted. Needs a context with hasTouch. */
+export async function touchDragAndDrop(page, from, to, {restMs = 450, settleMs = 450} = {}) {
+    const client = await page.context().newCDPSession(page);
+    const start = centre(await from.boundingBox());
+    const end = centre(await to.boundingBox());
+    const touch = (type, point) =>
+        client.send("Input.dispatchTouchEvent", {type, touchPoints: point ? [{x: Math.round(point.x), y: Math.round(point.y)}] : []});
+    await touch("touchStart", start);
+    for (let i = 1; i <= 3; i++) await touch("touchMove", {x: start.x + 2 * i, y: start.y + 2 * i});
+    await page.waitForTimeout(150);
+    const steps = 15;
+    for (let i = 1; i <= steps; i++) {
+        await touch("touchMove", {x: start.x + ((end.x - start.x) * i) / steps, y: start.y + ((end.y - start.y) * i) / steps});
+        await page.waitForTimeout(10);
+    }
+    await page.waitForTimeout(restMs);
+    await touch("touchEnd");
+    await page.waitForTimeout(settleMs);
+    await client.detach();
+}
