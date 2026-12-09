@@ -1,4 +1,5 @@
 import {test, expect} from "@playwright/test";
+import {dragAndDrop} from "./helpers.js";
 
 test.describe("Drag and Drop", () => {
     test.beforeEach(async ({page}) => {
@@ -22,10 +23,7 @@ test.describe("Drag and Drop", () => {
         const item1 = page.getByTestId("item-1");
         const item3 = page.getByTestId("item-3");
 
-        await item1.dragTo(item3);
-
-        // Wait for animation and state update
-        await page.waitForTimeout(300);
+        await dragAndDrop(page, item1, item3);
 
         // The order should have changed
         const orderText = await page.getByTestId("order-display").textContent();
@@ -36,8 +34,7 @@ test.describe("Drag and Drop", () => {
         const item5 = page.getByTestId("item-5");
         const item1 = page.getByTestId("item-1");
 
-        await item5.dragTo(item1);
-        await page.waitForTimeout(300);
+        await dragAndDrop(page, item5, item1);
 
         // Item 5 should now be first or second
         const orderText = await page.getByTestId("order-display").textContent();
@@ -56,8 +53,7 @@ test.describe("Drag and Drop", () => {
         const handle1 = page.getByTestId("handle-1");
         const item3 = page.getByTestId("item-3");
 
-        await handle1.dragTo(item3);
-        await page.waitForTimeout(300);
+        await dragAndDrop(page, handle1, item3);
 
         // Verify reordering happened
         const orderText = await page.getByTestId("order-display").textContent();
@@ -72,8 +68,7 @@ test.describe("Drag and Drop", () => {
 
         // Drag it somewhere
         const item4 = page.getByTestId("item-4");
-        await item2.dragTo(item4);
-        await page.waitForTimeout(300);
+        await dragAndDrop(page, item2, item4);
 
         // Item 2 should still have its name after drag
         await expect(page.getByTestId("item-2")).toContainText("Item 2");
