@@ -43,9 +43,13 @@ export function observe(draggedEl, dropZones, intervalMs = INTERVAL_MS, multiScr
     function andNow() {
         const referencePoint = getReferencePoint();
         const scrolled = multiScroller.multiScrollIfNeeded();
-        // we only want to make a new decision after the element was moved a bit to prevent flickering
+        // we only want to make a new decision after the element was moved a bit to prevent flickering.
+        // The exception is an element that is in no zone: the zones can move under it while it is held still (a zone it
+        // passed through gives its space back and the zones after it shift), and it must be able to enter the zone that
+        // is now under it. Without this, a card held still over a zone and dropped there went back to where it came from.
         if (
             !scrolled &&
+            lastDropZoneFound &&
             lastCentrePositionOfDragged &&
             Math.abs(lastCentrePositionOfDragged.x - referencePoint.x) < TOLERANCE_PX &&
             Math.abs(lastCentrePositionOfDragged.y - referencePoint.y) < TOLERANCE_PX
