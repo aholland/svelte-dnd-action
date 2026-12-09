@@ -429,8 +429,6 @@ export function dndzone(node, options) {
         delayTouchStartMs: 0
     };
     printDebug(() => [`dndzone good to go options: ${toString(options)}, config: ${toString(config)}`, {node}]);
-    let elToIdx = new Map();
-
     function addMaybeListeners() {
         dragWindow.addEventListener("mousemove", handleMouseMoveMaybeDragStart, {passive: false});
         dragWindow.addEventListener("touchmove", handleMouseMoveMaybeDragStart, {passive: false, capture: false});
@@ -569,9 +567,12 @@ export function dndzone(node, options) {
         resetIndexesCache();
 
         // initialising globals
-        const currentIdx = elToIdx.get(originalDragTarget);
-        originIndex = currentIdx;
         originDropZone = originalDragTarget.parentElement;
+        // The index is read from the DOM now, not cached when the zone was configured. Since Svelte 5.58.1 an action's
+        // update can run before a keyed each has moved its rows (when an $effect rewrote the items), so an index
+        // cached then points at another item (upstream issue #713, sveltejs/svelte#19610).
+        const currentIdx = Array.prototype.indexOf.call(originDropZone.children, originalDragTarget);
+        originIndex = currentIdx;
         /** @type {ShadowRoot | HTMLDocument | Element } */
         const rootNode = originDropZone.closest("dialog") || originDropZone.closest("[popover]") || originDropZone.getRootNode();
         const originDropZoneRoot = rootNode.body || rootNode;
@@ -718,8 +719,6 @@ export function dndzone(node, options) {
                 draggableEl.addEventListener("touchstart", handleMouseDown);
                 elToMouseDownListener.set(draggableEl, handleMouseDown);
             }
-            // updating the idx
-            elToIdx.set(draggableEl, idx);
         }
         // Empty zones are initialized too: they can receive active-target styling before they have any children.
         initialized = true;
